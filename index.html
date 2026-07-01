@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIGHTFALL — The Observatory Problem</title>
+<style>
+/* ============================================================
+   NIGHTFALL: THE OBSERVATORY PROBLEM — Option A pulp shell
+   A 3D world of Kalgash wrapped in a 1950s pulp-magazine
+   classroom game. Composure · Light · Evidence · Public Trust.
+   ============================================================ */
+:root{
+  --ink:#090705; --paper:#e8c889; --cream:#f7dfad; --paper-d:#d7aa63;
+  --orange:#c84f1d; --red:#7c2016; --gold:#f0a331; --teal:#5aa39a;
+  --char:#1a120a; --char2:#241a10;
+  --good:#7fb36a; --warn:#e0a13a; --bad:#c8503a; --trust:#5aa39a;
+  --pulp:Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif;
+  --mono:'Courier New', Courier, monospace;
+  --serif:Georgia, 'Times New Roman', serif;
+}
+*{ margin:0; padding:0; box-sizing:border-box; }
+html,body{ width:100%; height:100%; overflow:hidden; background:#000; font-family:var(--serif); color:var(--cream); }
+#app{ position:fixed; inset:0; }
+canvas{ display:block; }
+button{ font-family:inherit; }
+
+/* ---------- shared texture / halftone ---------- */
+.paper-tex{
+  background-color:var(--paper);
+  background-image:
+    radial-gradient(rgba(0,0,0,.05) 1px, transparent 1px),
+    linear-gradient(135deg,#f7dfad,#e8c889 48%,#d7aa63);
+  background-size:5px 5px, 100% 100%;
+}
+.grain::after{
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.06; mix-blend-mode:multiply;
+  background-image:radial-gradient(#000 0.5px, transparent 0.6px); background-size:3px 3px;
+}
+
+/* =========================================================
+   HUD
+========================================================= */
+#hud{ position:fixed; inset:0; pointer-events:none; opacity:0; transition:opacity .8s;
+  text-shadow:0 1px 3px rgba(0,0,0,.85); font-family:var(--pulp); letter-spacing:.04em; }
+#hud.on{ opacity:1; }
+
+#tophud{ position:absolute; top:10px; left:0; right:0; display:flex; flex-direction:column; align-items:center; gap:8px; }
+#topbar{ display:flex; gap:9px; align-items:stretch; flex-wrap:wrap; justify-content:center; max-width:97vw; }
+.meter{ display:flex; align-items:center; gap:7px; background:rgba(20,14,8,.6);
+  border:1px solid rgba(240,163,49,.32); border-radius:8px; padding:5px 10px 5px 6px; backdrop-filter:blur(3px); }
+.meter img{ width:26px; height:26px; image-rendering:auto; flex:0 0 auto; filter:drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+.meter .mtxt{ display:flex; flex-direction:column; gap:2px; min-width:64px; }
+.meter .mlab{ font-size:9.5px; letter-spacing:1.4px; color:var(--gold); text-transform:uppercase; opacity:.9; font-family:var(--mono); font-weight:700; }
+.meter .mval{ font-size:15px; color:var(--cream); line-height:1; }
+.bar{ height:6px; width:78px; background:rgba(0,0,0,.55); border:1px solid rgba(240,163,49,.28); border-radius:4px; overflow:hidden; }
+.barfill{ height:100%; width:100%; border-radius:3px; transition:width .25s, background-color .5s; }
+
+#timerBox{ display:flex; flex-direction:column; align-items:center; gap:2px; background:rgba(20,14,8,.6);
+  border:1px solid rgba(200,79,29,.5); border-radius:8px; padding:5px 12px; backdrop-filter:blur(3px); }
+#timerBox .mlab{ font-size:9.5px; letter-spacing:1.6px; color:var(--orange); font-family:var(--mono); font-weight:700; }
+#timerVal{ font-size:18px; color:var(--cream); font-variant-numeric:tabular-nums; }
+#phaseLabel{ font-size:9.5px; letter-spacing:1.4px; color:#cdbfa6; font-family:var(--mono); }
+
+#objective{ text-align:center;
+  font-family:var(--mono); font-size:12px; letter-spacing:1px; color:#e8d3a0; background:rgba(20,14,8,.6);
+  border-left:3px solid var(--orange); border-right:3px solid var(--orange); padding:5px 16px; border-radius:4px; max-width:80vw; }
+#compass{ font-family:var(--mono);
+  font-size:11px; letter-spacing:1.2px; color:#cdbfa6; opacity:.9; }
+#compass .arrow{ display:inline-block; transition:transform .2s; font-size:13px; color:var(--gold); }
+
+#msgLog{ position:absolute; bottom:118px; left:50%; transform:translateX(-50%); text-align:center; width:660px; max-width:92vw; }
+.msg{ font-family:var(--serif); font-size:17px; font-style:italic; color:#f3e4c0; margin:4px 0; opacity:0; animation:msgfade 6s forwards; }
+.msg.quiet{ font-size:13px; font-style:normal; font-family:var(--mono); color:#d8c39a; }
+@keyframes msgfade{ 0%{opacity:0; transform:translateY(8px);} 7%{opacity:1; transform:none;} 82%{opacity:1;} 100%{opacity:0;} }
+
+#interactTip{ position:absolute; top:56%; left:50%; transform:translateX(-50%); font-family:var(--pulp);
+  font-size:15px; letter-spacing:1px; color:#1a120a; background:linear-gradient(180deg,var(--gold),var(--paper-d));
+  padding:6px 16px; border-radius:6px; box-shadow:0 0 18px rgba(240,163,49,.4); display:none; }
+#hint{ position:absolute; bottom:14px; left:50%; transform:translateX(-50%); font-family:var(--mono);
+  font-size:11px; letter-spacing:.5px; color:rgba(220,205,175,.55); }
+#crosshair{ position:absolute; top:50%; left:50%; width:5px; height:5px; margin:-2.5px; border-radius:50%;
+  background:rgba(255,240,210,.7); box-shadow:0 0 4px rgba(0,0,0,.85); }
+
+/* evidence fragment toast */
+#fragToast{ position:absolute; bottom:150px; left:50%; transform:translateX(-50%) translateY(20px);
+  width:520px; max-width:90vw; background:rgba(26,18,10,.92); border:1px solid var(--gold);
+  border-radius:10px; padding:14px 18px; display:flex; gap:14px; align-items:center; opacity:0;
+  transition:opacity .5s, transform .5s; box-shadow:0 8px 34px rgba(0,0,0,.6); }
+#fragToast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+#fragToast img{ width:64px; height:64px; object-fit:contain; flex:0 0 auto; }
+#fragToast .ft-lab{ font-family:var(--pulp); color:var(--orange); font-size:13px; letter-spacing:2px; margin-bottom:4px; }
+#fragToast .ft-txt{ font-family:var(--serif); font-style:italic; font-size:14.5px; color:#f0e2c4; line-height:1.5; }
+
+/* ---------- overlays / vignettes ---------- */
+#vignette{ position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 42%, rgba(8,2,14,.92) 100%); opacity:0; }
+#redPulse{ position:fixed; inset:0; pointer-events:none; background:radial-gradient(ellipse at center, transparent 55%, rgba(120,0,20,.5) 100%); opacity:0; }
+
+/* =========================================================
+   PULP OVERLAY SCREENS
+========================================================= */
+.screen{ position:fixed; inset:0; z-index:40; display:none; flex-direction:column; align-items:center; justify-content:center;
+  padding:28px; text-align:center; overflow:auto; }
+.screen.on{ display:flex; }
+.screen.dim{ background:rgba(6,4,3,.82); }
+#mainMenu{ background:radial-gradient(ellipse at 50% 5%, #2a1308 0%, #0d0704 48%, #070402 100%);
+  justify-content:flex-start; padding-top:0; }
+#endingScreen, #collapseScreen{ background:radial-gradient(ellipse at 50% 40%, #2a1408 0%, #060302 78%); }
+
+/* ---- landing page: CSS wordmark + icon menu ---- */
+.mm-head{ position:relative; overflow:hidden; width:100%; max-width:900px; text-align:center; line-height:.84;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  min-height:clamp(280px,38vh,440px);
+  padding:clamp(28px,5vh,72px) 20px clamp(34px,6vh,84px); margin-bottom:clamp(2px,1vh,10px); }
+.mm-head::before{ content:""; position:absolute; inset:0; z-index:0; pointer-events:none; mix-blend-mode:screen;
+  background:url('rendered_assets/environmental_effects/cosmic_eclipse_fiery_corona.png') center top/min(86vw,660px) auto no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,#000 28%,#000 48%,transparent 80%);
+          mask-image:linear-gradient(180deg,#000 28%,#000 48%,transparent 80%); }
+.mm-head > *{ position:relative; z-index:1; }
+.mm-head > *{ position:relative; z-index:1; }
+.mm-word{ font-family:var(--pulp); font-weight:900; font-size:clamp(58px,13vw,148px); letter-spacing:1px;
+  display:inline-block; transform:skew(-7deg) rotate(-2deg);
+  background:linear-gradient(180deg,#faedc4 0%,#efc978 52%,#d1913f 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 2px 0 #3a1c0c) drop-shadow(0 5px 2px rgba(0,0,0,.5)) drop-shadow(0 0 28px rgba(240,163,49,.3)); }
+.mm-slash{ display:inline-block; margin-top:8px; font-family:var(--pulp); font-weight:800; font-size:clamp(15px,2.6vw,26px);
+  letter-spacing:4px; text-transform:uppercase; color:var(--cream); background:linear-gradient(180deg,var(--orange),var(--red));
+  padding:5px 22px; transform:skew(-7deg); box-shadow:0 5px 16px rgba(0,0,0,.55), inset 0 0 0 1px rgba(247,223,173,.22); }
+.mm-after{ margin-top:13px; font-family:var(--mono); font-size:11.5px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); opacity:.9; text-shadow:0 1px 5px #000, 0 0 3px #000; }
+
+.mm-menu{ display:flex; flex-direction:column; gap:9px; align-items:stretch; width:min(90vw,438px); margin-top:4px; }
+.mm-item{ pointer-events:auto; cursor:pointer; display:flex; align-items:center; gap:14px; text-align:left; width:100%;
+  padding:9px 16px 9px 11px; border-radius:11px; background:linear-gradient(90deg, rgba(24,16,9,.86), rgba(24,16,9,.48));
+  border:1px solid rgba(240,163,49,.24); border-left:4px solid var(--orange); backdrop-filter:blur(3px);
+  transition:transform .15s, box-shadow .25s, border-color .25s, background .25s; }
+.mm-item:hover, .mm-item:focus-visible{ transform:translateX(6px); border-left-color:var(--gold);
+  background:linear-gradient(90deg, rgba(62,27,12,.9), rgba(30,18,10,.58)); box-shadow:0 6px 22px rgba(200,79,29,.4); outline:none; }
+.mm-item:disabled{ opacity:.4; cursor:not-allowed; filter:grayscale(.5); }
+.mm-item:disabled:hover{ transform:none; box-shadow:none; border-left-color:var(--orange); background:linear-gradient(90deg, rgba(24,16,9,.86), rgba(24,16,9,.48)); }
+.mm-ico{ flex:0 0 auto; width:44px; height:44px; display:block; filter:drop-shadow(0 2px 4px rgba(0,0,0,.5)); }
+.mm-ico img{ width:44px; height:44px; object-fit:contain; display:block; }
+.mm-txt{ display:flex; flex-direction:column; gap:2px; }
+.mm-label{ font-family:var(--pulp); font-weight:800; font-size:20px; letter-spacing:1.4px; text-transform:uppercase; color:var(--cream); line-height:1; }
+.mm-hint{ font-family:var(--mono); font-size:10px; letter-spacing:1.1px; text-transform:uppercase; color:var(--gold); opacity:.82; }
+.mm-issue{ margin-top:22px; margin-bottom:8px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:#c9a86e; opacity:.72; text-align:center; }
+
+.menu-col{ display:flex; flex-direction:column; gap:9px; align-items:center; }
+
+/* panel-style screens */
+.panel{ position:relative; width:min(94vw,860px); background:
+    linear-gradient(150deg,#f7dfad,#e8c889 46%,#cf9d55); color:var(--ink); border:3px solid var(--char);
+  border-radius:14px; padding:30px 30px 26px; box-shadow:0 20px 60px rgba(0,0,0,.6), inset 0 0 0 2px rgba(200,79,29,.35);
+  overflow:hidden; }
+.panel::before{ content:""; position:absolute; inset:0; pointer-events:none; opacity:.08;
+  background-image:radial-gradient(#000 .6px, transparent .7px); background-size:4px 4px; }
+.panel h1{ font-family:var(--pulp); font-size:clamp(30px,5vw,52px); color:var(--red); letter-spacing:2px;
+  line-height:.98; text-transform:uppercase; margin-bottom:4px; transform:skew(-3deg); }
+.panel .sub{ font-family:var(--mono); font-weight:700; font-size:12px; letter-spacing:2px; color:var(--char2); text-transform:uppercase; margin-bottom:18px; }
+.panel p, .panel li{ font-family:var(--serif); color:#2a1c0e; font-size:15px; line-height:1.6; }
+.panel .lead{ font-size:16px; font-style:italic; margin-bottom:14px; }
+
+/* card grids (roles, difficulty, stations) */
+.cardgrid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:8px 0 20px; }
+.card{ pointer-events:auto; text-align:left; cursor:pointer; background:rgba(26,18,10,.06); border:2px solid var(--char2);
+  border-radius:10px; padding:14px; transition:transform .12s, box-shadow .2s, background .2s; position:relative; }
+.card:hover, .card:focus-visible{ transform:translateY(-3px); box-shadow:0 8px 20px rgba(0,0,0,.35); background:rgba(200,79,29,.1); outline:none; }
+.card.sel{ border-color:var(--orange); box-shadow:0 0 0 3px rgba(200,79,29,.35); background:rgba(200,79,29,.14); }
+.card.done{ opacity:.5; }
+.card .cico{ width:44px; height:44px; float:right; margin-left:8px; }
+.card h3{ font-family:var(--pulp); font-size:20px; color:var(--red); letter-spacing:1px; text-transform:uppercase; margin-bottom:4px; }
+.card .tag{ font-family:var(--mono); font-size:10.5px; letter-spacing:1px; color:var(--orange); text-transform:uppercase; margin-bottom:6px; }
+.card .desc{ font-family:var(--serif); font-size:13px; color:#33230f; line-height:1.45; }
+.card .pros{ font-family:var(--mono); font-size:11px; color:#4a3316; margin-top:6px; line-height:1.5; }
+
+/* action buttons (pulp) */
+.btnrow{ display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:6px; }
+.pbtn{ pointer-events:auto; cursor:pointer; font-family:var(--pulp); font-size:16px; letter-spacing:2px; text-transform:uppercase;
+  color:var(--cream); background:linear-gradient(180deg,#7c2016,#4a120b); border:2px solid var(--gold); border-radius:8px;
+  padding:12px 30px; box-shadow:0 4px 0 rgba(0,0,0,.35); transition:transform .12s, box-shadow .2s, filter .2s; }
+.pbtn:hover, .pbtn:focus-visible{ transform:translateY(-2px); filter:brightness(1.12); box-shadow:0 6px 16px rgba(200,79,29,.5); outline:none; }
+.pbtn:disabled{ opacity:.45; cursor:not-allowed; }
+.pbtn.ghost{ background:transparent; color:var(--char2); border-color:var(--char2); box-shadow:none; }
+.pbtn.ghost:hover{ color:var(--red); border-color:var(--red); }
+.pbtn.gold{ background:linear-gradient(180deg,var(--gold),#c07d1e); color:var(--ink); }
+
+/* settings toggles */
+.optrow{ display:flex; justify-content:space-between; align-items:center; gap:14px; padding:10px 4px; border-bottom:1px dashed rgba(26,18,10,.3); font-family:var(--mono); font-size:13px; color:var(--char2); }
+.optrow:last-child{ border-bottom:0; }
+.toggle{ pointer-events:auto; cursor:pointer; width:52px; height:26px; border-radius:14px; background:#6b5836; border:2px solid var(--char2); position:relative; transition:background .2s; flex:0 0 auto; }
+.toggle::after{ content:""; position:absolute; top:1px; left:1px; width:20px; height:20px; border-radius:50%; background:var(--cream); transition:left .2s; }
+.toggle.on{ background:var(--orange); }
+.toggle.on::after{ left:27px; }
+.slider{ pointer-events:auto; width:180px; accent-color:var(--orange); }
+
+/* observatory hub */
+#observatoryHub .panel{ max-width:920px; }
+.hubhead{ display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+.hubstat{ font-family:var(--mono); font-size:11.5px; color:var(--char2); letter-spacing:.5px; }
+.hubstat b{ color:var(--red); }
+
+/* event card */
+#eventCard .panel{ max-width:640px; }
+.choice{ pointer-events:auto; display:block; width:100%; text-align:left; cursor:pointer; margin:8px 0; padding:12px 16px;
+  background:rgba(26,18,10,.06); border:2px solid var(--char2); border-radius:8px; font-family:var(--serif); font-size:14.5px; color:#2a1c0e; transition:.15s; }
+.choice:hover, .choice:focus-visible{ background:rgba(200,79,29,.12); border-color:var(--orange); transform:translateX(4px); outline:none; }
+.choice small{ display:block; font-family:var(--mono); font-size:11px; color:var(--orange); margin-top:4px; letter-spacing:.5px; }
+
+/* ending */
+.ending-flavor{ max-width:640px; font-family:var(--serif); font-style:italic; font-size:16px; line-height:1.7; color:#e9d6ad; margin:6px auto 18px; }
+.ending-title{ font-family:var(--pulp); font-size:clamp(38px,7vw,72px); letter-spacing:4px; text-transform:uppercase; margin-bottom:2px; color:#f3e6c8; text-shadow:0 0 26px rgba(240,163,49,.4); transform:skew(-3deg); }
+.ending-sub{ font-family:var(--mono); font-size:12px; letter-spacing:5px; text-transform:uppercase; color:var(--orange); margin-bottom:18px; }
+#logBox{ width:min(92vw,620px); background:#120c07; border:1px solid var(--gold); border-radius:10px; padding:16px 18px;
+  font-family:var(--mono); font-size:13px; line-height:1.7; color:#e8d3a0; text-align:left; white-space:pre-wrap; margin:0 auto 16px; max-height:38vh; overflow:auto; }
+
+/* pause */
+#pauseScreen .panel{ max-width:420px; }
+
+/* small print / credits */
+.fineprint{ font-family:var(--mono); font-size:11px; color:#4a3316; line-height:1.7; margin-top:10px; }
+.creditlink{ color:var(--red); text-decoration:underline; }
+kbd{ font-family:var(--mono); background:var(--char2); color:var(--cream); border-radius:4px; padding:1px 6px; font-size:12px; }
+
+/* accessibility variants */
+body.hicontrast .meter{ background:rgba(0,0,0,.86); border-color:#ffd27a; }
+body.hicontrast #objective{ background:rgba(0,0,0,.86); color:#fff; }
+body.bigtext #hud{ font-size:1.12em; }
+body.bigtext .panel p, body.bigtext .panel li, body.bigtext .card .desc{ font-size:16.5px; }
+
+@media (max-width:560px){
+  .meter .mtxt{ min-width:48px; } .bar{ width:56px; }
+  .plaque{ width:82vw; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<!-- ================= HUD ================= -->
+<div id="hud">
+  <div id="tophud">
+  <div id="topbar">
+    <div class="meter" id="mComposure"><img src="icons/hud/png/composure.png" alt=""><div class="mtxt"><span class="mlab">Composure</span><div class="bar"><div class="barfill" id="composureFill"></div></div></div></div>
+    <div class="meter" id="mLight"><img src="icons/hud/png/light-exposure.png" alt=""><div class="mtxt"><span class="mlab">Light</span><div class="bar"><div class="barfill" id="lightFill"></div></div></div></div>
+    <div class="meter" id="mTrust"><img src="icons/hud/png/public-trust.png" alt=""><div class="mtxt"><span class="mlab">Public Trust</span><div class="bar"><div class="barfill" id="trustFill"></div></div></div></div>
+    <div id="timerBox"><span class="mlab">Until Nightfall</span><span id="timerVal">--:--</span><span id="phaseLabel">the long day</span></div>
+    <div class="meter" id="mEvidence"><img src="icons/hud/png/evidence.png" alt=""><div class="mtxt"><span class="mlab">Evidence</span><span class="mval" id="evVal">0 / 5</span></div></div>
+    <div class="meter" id="mFuel"><img src="icons/hud/png/wood.png" alt=""><div class="mtxt"><span class="mlab">Fuel</span><span class="mval" id="fuelVal">0</span></div></div>
+  </div>
+  <div id="objective">Gather fuel and recover evidence while the suns still shine.</div>
+  <div id="compass"><span class="arrow" id="obsArrow">▲</span> OBSERVATORY <span id="obsDist"></span></div>
+  </div>
+  <div id="msgLog"></div>
+  <div id="interactTip"></div>
+  <div id="fragToast"><img id="fragImg" src="" alt=""><div><div class="ft-lab" id="fragLab">EVIDENCE RECOVERED</div><div class="ft-txt" id="fragTxt"></div></div></div>
+  <div id="hint"><kbd>WASD</kbd> move · <kbd>Shift</kbd> run · <kbd>E</kbd> gather / interact · <kbd>F</kbd> plant torch · <kbd>Esc</kbd> pause</div>
+  <div id="crosshair"></div>
+</div>
+
+<div id="vignette"></div>
+<div id="redPulse"></div>
+
+<!-- ================= MAIN MENU ================= -->
+<div class="screen on grain" id="mainMenu">
+  <header class="mm-head">
+    <div class="mm-word">Nightfall</div>
+    <div class="mm-slash">The Observatory Problem</div>
+    <div class="mm-after">A playable adaptation · after Isaac Asimov, 1941</div>
+  </header>
+  <nav class="mm-menu">
+    <button class="mm-item" id="btnContinue" disabled>
+      <span class="mm-ico"><img src="icons/menu/svg/continue.svg" alt=""></span>
+      <span class="mm-txt"><span class="mm-label">Continue</span><span class="mm-hint">Resume your expedition</span></span>
+    </button>
+    <button class="mm-item" id="btnNew">
+      <span class="mm-ico"><img src="icons/menu/svg/new-game.svg" alt=""></span>
+      <span class="mm-txt"><span class="mm-label">New Expedition</span><span class="mm-hint">Begin before nightfall</span></span>
+    </button>
+    <button class="mm-item" id="btnChapter">
+      <span class="mm-ico"><img src="icons/menu/svg/chapters.svg" alt=""></span>
+      <span class="mm-txt"><span class="mm-label">Select Chapter</span><span class="mm-hint">Jump to a moment in the cycle</span></span>
+    </button>
+    <button class="mm-item" id="btnArchive">
+      <span class="mm-ico"><img src="icons/menu/svg/archive.svg" alt=""></span>
+      <span class="mm-txt"><span class="mm-label">Observatory Archive</span><span class="mm-hint">Records of past expeditions</span></span>
+    </button>
+    <button class="mm-item" id="btnSettings">
+      <span class="mm-ico"><img src="icons/menu/svg/settings.svg" alt=""></span>
+      <span class="mm-txt"><span class="mm-label">Settings</span><span class="mm-hint">Accessibility &amp; controls</span></span>
+    </button>
+    <button class="mm-item" id="btnCredits">
+      <span class="mm-ico"><img src="icons/menu/svg/credits.svg" alt=""></span>
+      <span class="mm-txt"><span class="mm-label">Credits</span><span class="mm-hint">Adaptation &amp; AI disclosure</span></span>
+    </button>
+  </nav>
+  <div class="mm-issue">Summer Issue · No. 2049 · Science! Mystery! Survival!</div>
+</div>
+
+<!-- ================= ROLE SELECT ================= -->
+<div class="screen dim" id="roleSelect">
+  <div class="panel grain">
+    <h1>Choose Your Role</h1>
+    <div class="sub">Who walks the ridge before the last light fails?</div>
+    <div class="cardgrid" id="roleGrid"></div>
+    <div class="btnrow">
+      <button class="pbtn ghost" data-back="mainMenu">Back</button>
+      <button class="pbtn" id="roleNext" disabled>Choose Difficulty →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= DIFFICULTY SELECT ================= -->
+<div class="screen dim" id="difficultySelect">
+  <div class="panel grain">
+    <h1>Select Difficulty</h1>
+    <div class="sub">How much help does the class need on this run?</div>
+    <div class="cardgrid" id="diffGrid"></div>
+    <div id="customPanel" style="display:none; margin:2px 0 16px; text-align:left;">
+      <div class="optrow"><span>Runtime</span><span><input class="slider" id="cRuntime" type="range" min="4" max="10" step="1" value="6"> <b id="cRuntimeV">6 min</b></span></div>
+      <div class="optrow"><span>Composure drain</span><span><input class="slider" id="cDrain" type="range" min="1" max="3" step="1" value="2"> <b id="cDrainV">Medium</b></span></div>
+      <div class="optrow"><span>Evidence to preserve for best endings</span><span><input class="slider" id="cEvidence" type="range" min="0" max="5" step="1" value="2"> <b id="cEvidenceV">2</b></span></div>
+      <div class="optrow"><span>Public Trust enabled</span><span><span class="toggle on" id="cTrust"></span></span></div>
+    </div>
+    <div class="btnrow">
+      <button class="pbtn ghost" data-back="roleSelect">Back</button>
+      <button class="pbtn" id="diffNext" disabled>Read the Briefing →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MISSION CARD ================= -->
+<div class="screen dim" id="missionCard">
+  <div class="panel grain">
+    <h1>The Observatory Problem</h1>
+    <div class="sub" id="missionRoleLine">Standard · Standard Cycle</div>
+    <p class="lead">The final alignment has begun. One by one the six suns will set, until only red Dovim remains — and then the unseen moon will swallow even Dovim, and the Stars will come out.</p>
+    <p><b>Your task:</b> Gather fuel. Plant torches to hold back the dark. Recover evidence from the ridge. Reach the Observatory and decide what must be said before the last light fails. Then choose what to preserve when the night arrives.</p>
+    <p class="fineprint" id="missionMods"></p>
+    <div class="btnrow" style="margin-top:16px;">
+      <button class="pbtn ghost" data-back="difficultySelect">Back</button>
+      <button class="pbtn gold" id="beginBtn">Enter the Long Day</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= SETTINGS ================= -->
+<div class="screen dim" id="settings">
+  <div class="panel grain">
+    <h1>Settings</h1>
+    <div class="sub">Accessibility &amp; controls for the classroom</div>
+    <div style="text-align:left; margin-bottom:16px;">
+      <div class="optrow"><span>Reduced motion <small>(no camera sway, no flashing)</small></span><span class="toggle" id="setReduced"></span></div>
+      <div class="optrow"><span>High-contrast HUD</span><span class="toggle" id="setContrast"></span></div>
+      <div class="optrow"><span>Larger text</span><span class="toggle" id="setBigtext"></span></div>
+      <div class="optrow"><span>Sound &amp; music</span><span class="toggle on" id="setAudio"></span></div>
+      <div class="optrow"><span>Instructor prompts <small>(objective hints)</small></span><span class="toggle on" id="setPrompts"></span></div>
+    </div>
+    <p class="fineprint">Controls — <kbd>WASD</kbd> move · <kbd>Mouse</kbd> look · <kbd>Shift</kbd> run · <kbd>Space</kbd> jump · <kbd>E</kbd> gather / interact / enter Observatory · <kbd>F</kbd> plant a torch (1 fuel) · <kbd>Esc</kbd> pause.</p>
+    <div class="btnrow"><button class="pbtn" id="settingsBack">Done</button></div>
+  </div>
+</div>
+
+<!-- ================= CHAPTER SELECT ================= -->
+<div class="screen dim" id="chapterSelect">
+  <div class="panel grain">
+    <h1>Select Chapter</h1>
+    <div class="sub">Where should this run begin?</div>
+    <div class="cardgrid" id="chapterGrid"></div>
+    <div class="btnrow"><button class="pbtn ghost" data-back="mainMenu">Back</button></div>
+  </div>
+</div>
+
+<!-- ================= ARCHIVE (past runs) ================= -->
+<div class="screen dim" id="archiveScreen">
+  <div class="panel grain">
+    <h1>Observatory Archive</h1>
+    <div class="sub">Records preserved by earlier expeditions</div>
+    <div id="archiveList" style="text-align:left; max-height:46vh; overflow:auto;"></div>
+    <div class="btnrow" style="margin-top:14px;">
+      <button class="pbtn ghost" id="archiveClear">Clear Archive</button>
+      <button class="pbtn" data-back="mainMenu">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= CREDITS ================= -->
+<div class="screen dim" id="creditsScreen">
+  <div class="panel grain">
+    <h1>Credits</h1>
+    <div class="sub">Nightfall: The Observatory Problem — Option A</div>
+    <p class="lead">A short, replayable literary game built for the classroom as an interpretive companion to Isaac Asimov's 1941 novelette <i>Nightfall</i>.</p>
+    <p>This game is an <b>adaptation, not a replacement</b> for the story. As you play, notice what the game turns into rules: light, fear, evidence, public trust, and memory. Your goal is not only to survive Nightfall, but to decide what should be preserved when the light returns.</p>
+    <p class="fineprint">Story &amp; world of Kalgash after Isaac Asimov, <i>Nightfall</i> (1941). No copyrighted story text is reproduced here; all in-game fragments are original paraphrase.<br>
+    Pulp "Option A" art direction, 3D world of six suns, and classroom design assembled with AI assistance and human direction.<br>
+    <b>AI disclosure:</b> visual assets, code, and text in this build were produced with generative-AI tools under human curation.</p>
+    <div class="btnrow"><button class="pbtn" data-back="mainMenu">Back</button></div>
+  </div>
+</div>
+
+<!-- ================= HOW TO PLAY ================= -->
+<div class="screen dim" id="howtoScreen">
+  <div class="panel grain">
+    <h1>How to Play</h1>
+    <div class="sub">Five to ten minutes on the ridge</div>
+    <ul style="text-align:left; margin:0 0 12px 18px;">
+      <li><b>Move</b> with <kbd>WASD</kbd> and look with the mouse. <kbd>Shift</kbd> runs.</li>
+      <li><b>Gather</b> fuel from trees with <kbd>E</kbd>. <b>Plant</b> torches with <kbd>F</kbd> to make islands of safe light.</li>
+      <li>Stay in light. <b>Composure</b> drains in darkness and drains fast when the Stars appear.</li>
+      <li><b>Recover evidence</b> fragments glowing along the ridge with <kbd>E</kbd>.</li>
+      <li>Reach the <b>Observatory</b> and press <kbd>E</kbd> to enter. Choose 2–3 stations — you cannot do everything.</li>
+      <li>Survive the eclipse. Your <b>ending</b> reflects what you understood and preserved, not only whether you lived.</li>
+    </ul>
+    <div class="btnrow"><button class="pbtn" id="howtoBack">Got it</button></div>
+  </div>
+</div>
+
+<!-- ================= PAUSE ================= -->
+<div class="screen dim" id="pauseScreen">
+  <div class="panel grain">
+    <h1>Paused</h1>
+    <div class="sub">The suns hold their breath</div>
+    <div class="menu-col" style="gap:11px; margin-top:6px;">
+      <button class="pbtn" id="pResume">Resume</button>
+      <button class="pbtn ghost" id="pHowto">How to Play</button>
+      <button class="pbtn ghost" id="pSettings">Settings</button>
+      <button class="pbtn ghost" id="pQuit">Quit to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= OBSERVATORY HUB ================= -->
+<div class="screen dim" id="observatoryHub">
+  <div class="panel grain">
+    <div class="hubhead">
+      <div><h1 style="font-size:clamp(26px,4.5vw,44px);">The Observatory</h1><div class="sub" style="margin-bottom:0;">Interpretation is a matter of priority</div></div>
+      <div class="hubstat" id="hubStats"></div>
+    </div>
+    <p class="fineprint" style="margin:2px 0 10px;">You have time for only a few stations before the eclipse deepens. Choose what matters.</p>
+    <div class="cardgrid" id="stationGrid"></div>
+    <div id="stationDetail" style="display:none; text-align:left; background:rgba(26,18,10,.08); border:2px dashed var(--char2); border-radius:10px; padding:16px; margin-bottom:14px;"></div>
+    <div class="btnrow">
+      <button class="pbtn gold" id="hubLeave">Return to the Ridge</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= EVENT CARD ================= -->
+<div class="screen dim" id="eventCard">
+  <div class="panel grain">
+    <h1 id="ecTitle">A Warning Unheeded</h1>
+    <div class="sub" id="ecSub">The Debate Table</div>
+    <p class="lead" id="ecBody"></p>
+    <div id="ecChoices"></div>
+  </div>
+</div>
+
+<!-- ================= ENDING ================= -->
+<div class="screen" id="endingScreen">
+  <div class="ending-sub" id="endTag">The record closes</div>
+  <div class="ending-title" id="endTitle">DAWN</div>
+  <div class="ending-flavor" id="endFlavor"></div>
+  <div id="logBox"></div>
+  <div class="btnrow">
+    <button class="pbtn gold" id="endCopy">Copy Reflection Log</button>
+    <button class="pbtn ghost" id="endArchiveSave">Save to Archive</button>
+    <button class="pbtn" id="endAgain">Play Again</button>
+  </div>
+</div>
+
+<!-- ================= COLLAPSE ================= -->
+<div class="screen" id="collapseScreen">
+  <div class="ending-sub">the light went out of you</div>
+  <div class="ending-title" style="color:#ff8d7a; text-shadow:0 0 30px rgba(255,60,40,.5);">COLLAPSE</div>
+  <div class="ending-flavor">You stood too long in the dark, and something in you went out like a candle. Somewhere behind you a city is burning — its people setting fire to everything they love, just to see. The record is not closed. It may be reopened.</div>
+  <div class="btnrow">
+    <button class="pbtn gold" id="collapseWake">Wake at the Observatory</button>
+    <button class="pbtn ghost" id="collapseEnd">End the Expedition</button>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+
+/* =========================================================================
+   NIGHTFALL: THE OBSERVATORY PROBLEM
+   The 3D world of Kalgash (six suns, one hidden moon, thirty thousand stars)
+   wrapped in the Option A pulp-magazine classroom shell.
+   ========================================================================= */
+
+const CFG = {
+  cycleSeconds: 300,          // set per difficulty at start
+  chunkSize: 96, chunkSegs: 44, chunkRadius: 4,
+  seaLevel: 0,
+  gravity: 30, walkSpeed: 8.2, runSpeed: 13.5, jumpVel: 9.4, eyeHeight: 1.72,
+  maxPointLights: 9,
+  startFrac: 0.04,
+};
+
+/* ---------- Seeded RNG + Simplex noise ---------- */
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+const WORLD_SEED = 20490;
+const seededRand = mulberry32(WORLD_SEED);
+const SimplexNoise = (function(){
+  const grad3=[[1,1],[-1,1],[1,-1],[-1,-1],[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  const p=new Uint8Array(256); for(let i=0;i<256;i++)p[i]=i;
+  for(let i=255;i>0;i--){ const n=Math.floor(seededRand()*(i+1)); const q=p[i];p[i]=p[n];p[n]=q; }
+  const perm=new Uint8Array(512), permMod12=new Uint8Array(512);
+  for(let i=0;i<512;i++){ perm[i]=p[i&255]; permMod12[i]=perm[i]%12; }
+  const F2=0.5*(Math.sqrt(3)-1), G2=(3-Math.sqrt(3))/6;
+  return function(xin,yin){
+    let n0=0,n1=0,n2=0;
+    const s=(xin+yin)*F2, i=Math.floor(xin+s), j=Math.floor(yin+s);
+    const t=(i+j)*G2, X0=i-t, Y0=j-t, x0=xin-X0, y0=yin-Y0;
+    let i1,j1; if(x0>y0){i1=1;j1=0;}else{i1=0;j1=1;}
+    const x1=x0-i1+G2, y1=y0-j1+G2, x2=x0-1+2*G2, y2=y0-1+2*G2;
+    const ii=i&255, jj=j&255;
+    let t0=0.5-x0*x0-y0*y0;
+    if(t0>=0){ t0*=t0; const g=grad3[permMod12[ii+perm[jj]]]; n0=t0*t0*(g[0]*x0+g[1]*y0); }
+    let t1=0.5-x1*x1-y1*y1;
+    if(t1>=0){ t1*=t1; const g=grad3[permMod12[ii+i1+perm[jj+j1]]]; n1=t1*t1*(g[0]*x1+g[1]*y1); }
+    let t2=0.5-x2*x2-y2*y2;
+    if(t2>=0){ t2*=t2; const g=grad3[permMod12[ii+1+perm[jj+1]]]; n2=t2*t2*(g[0]*x2+g[1]*y2); }
+    return 70*(n0+n1+n2);
+  };
+})();
+const noise2 = SimplexNoise;
+function fbm(x,y,oct,lac=2.02,gain=0.5){ let a=0.5,f=1,s=0,norm=0; for(let i=0;i<oct;i++){ s+=a*noise2(x*f,y*f); norm+=a; a*=gain; f*=lac; } return s/norm; }
+function ridged(x,y,oct){ let a=0.5,f=1,s=0,norm=0; for(let i=0;i<oct;i++){ s+=a*(1-Math.abs(noise2(x*f,y*f))); norm+=a; a*=0.5; f*=2.1; } return s/norm; }
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const smoothstep=(a,b,x)=>{ const t=clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+/* ---------- TERRAIN ---------- */
+function rawHeight(x,z){
+  const wx = x + 55*noise2(x*0.0009+5.2, z*0.0009+1.3);
+  const wz = z + 55*noise2(x*0.0009-3.1, z*0.0009+7.7);
+  let c = fbm(wx*0.00145, wz*0.00145, 4)*0.5+0.5;
+  const land = smoothstep(0.40,0.56,c);
+  const base = -36 + land*44;
+  const belts = smoothstep(0.50,0.78,c);
+  let m = ridged(wx*0.0042+9.0, wz*0.0042-4.0, 4);
+  m = Math.pow(m,2.4);
+  const mountains = m*72*belts;
+  const hills = fbm(wx*0.011, wz*0.011, 4)*8*(0.25+land);
+  const detail = fbm(wx*0.065, wz*0.065, 2)*1.3;
+  const trench = (1-land)*smoothstep(0.30,0.18,c)*-14;
+  return base+mountains+hills+detail+trench;
+}
+let OBS = new THREE.Vector3(0,0,0);
+(function findObservatorySite(){
+  let best=null,bestScore=1e9;
+  for(let a=0;a<360;a+=12) for(let r=120;r<=300;r+=30){
+    const x=Math.cos(a*Math.PI/180)*r, z=Math.sin(a*Math.PI/180)*r;
+    const h=rawHeight(x,z);
+    if(h>9&&h<26){ const score=r+Math.abs(h-15)*6; if(score<bestScore){bestScore=score;best={x,z,h};} }
+  }
+  if(!best) best={x:170,z:-170,h:Math.max(10,rawHeight(170,-170))};
+  OBS.set(best.x,best.h,best.z);
+})();
+function getHeight(x,z){
+  let h=rawHeight(x,z);
+  const d=Math.hypot(x-OBS.x,z-OBS.z);
+  if(d<70){ const k=smoothstep(70,16,d); h=lerp(h,OBS.y,k); }
+  return h;
+}
+function terrainNormal(x,z){
+  const e=0.85;
+  const hl=getHeight(x-e,z), hr=getHeight(x+e,z), hd=getHeight(x,z-e), hu=getHeight(x,z+e);
+  return new THREE.Vector3(hl-hr,2*e,hd-hu).normalize();
+}
+
+/* ---------- RENDERER / SCENE ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true, powerPreference:'high-performance' });
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.0;
+document.getElementById('app').appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xb8c4d8, 0.0042);
+const camera = new THREE.PerspectiveCamera(72, innerWidth/innerHeight, 0.1, 2400);
+addEventListener('resize',()=>{ camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth,innerHeight); });
+
+/* ---------- CHUNKED TERRAIN ---------- */
+const terrainMat = new THREE.MeshStandardMaterial({ vertexColors:true, roughness:0.94, metalness:0.0 });
+const chunks = new Map();
+const chunkQueue = [];
+const C_DEEP=new THREE.Color(0x101c2e), C_SHELF=new THREE.Color(0x2a4a52), C_SAND=new THREE.Color(0xc2ad7e),
+  C_GRASS1=new THREE.Color(0x5a7a3a), C_GRASS2=new THREE.Color(0x8a9148), C_FOREST=new THREE.Color(0x3d5c30),
+  C_ROCK=new THREE.Color(0x6e6258), C_ROCK2=new THREE.Color(0x86796a), C_SNOW=new THREE.Color(0xe8ecf2);
+const _c=new THREE.Color();
+function vertexColor(h, slope, x, z){
+  const moist = fbm(x*0.006+31.7, z*0.006-17.2, 3)*0.5+0.5;
+  const jitter = noise2(x*0.21,z*0.21)*0.04;
+  if(h < -10){ _c.copy(C_DEEP).lerp(C_SHELF, smoothstep(-30,-10,h)); }
+  else if(h < 0.55){ _c.copy(C_SHELF).lerp(C_SAND, smoothstep(-10,0.4,h)); }
+  else if(h < 2.2){ _c.copy(C_SAND); }
+  else {
+    _c.copy(C_GRASS1).lerp(C_GRASS2, moist<0.5?(0.5-moist)*2:0);
+    if(moist>0.55) _c.lerp(C_FOREST, smoothstep(0.55,0.8,moist));
+    const rockAmt = smoothstep(0.55,0.82,slope) + smoothstep(26,42,h)*0.8;
+    if(rockAmt>0){ _c.lerp(noise2(x*0.05,z*0.05)>0?C_ROCK:C_ROCK2, clamp(rockAmt,0,1)); }
+    const snowAmt = smoothstep(36,46,h - slope*10 + noise2(x*0.05,z*0.05)*4);
+    if(snowAmt>0) _c.lerp(C_SNOW, snowAmt);
+  }
+  _c.offsetHSL(0,0,jitter);
+  return _c;
+}
+const trunkGeo=new THREE.CylinderGeometry(0.16,0.30,2.6,6); trunkGeo.translate(0,1.3,0);
+const trunkMat=new THREE.MeshStandardMaterial({ color:0x5a4430, roughness:0.95 });
+const canopyGeo=new THREE.ConeGeometry(1.55,3.4,7); canopyGeo.translate(0,3.6,0);
+const canopy2Geo=new THREE.ConeGeometry(1.1,2.4,7); canopy2Geo.translate(0,5.2,0);
+const canopyMat=new THREE.MeshStandardMaterial({ color:0x2f4d26, roughness:0.92 });
+const canopyMat2=new THREE.MeshStandardMaterial({ color:0x3a5c2c, roughness:0.92 });
+const rockGeo=new THREE.DodecahedronGeometry(0.9,0);
+const rockMat=new THREE.MeshStandardMaterial({ color:0x7a7065, roughness:0.97 });
+const shrubGeo=new THREE.IcosahedronGeometry(0.55,0); shrubGeo.translate(0,0.4,0);
+const shrubMat=new THREE.MeshStandardMaterial({ color:0x4c6431, roughness:0.95 });
+function buildChunk(cx,cz){
+  const size=CFG.chunkSize, segs=CFG.chunkSegs;
+  const ox=cx*size, oz=cz*size;
+  const geo=new THREE.PlaneGeometry(size,size,segs,segs); geo.rotateX(-Math.PI/2);
+  const pos=geo.attributes.position; const colors=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i)+ox, z=pos.getZ(i)+oz; const h=getHeight(x,z); pos.setY(i,h);
+    const n=terrainNormal(x,z); const col=vertexColor(h,1-n.y,x,z);
+    colors[i*3]=col.r; colors[i*3+1]=col.g; colors[i*3+2]=col.b;
+  }
+  geo.setAttribute('color',new THREE.BufferAttribute(colors,3)); geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,terrainMat); mesh.position.set(ox,0,oz);
+  mesh.receiveShadow=true; mesh.castShadow=false;
+  const group=new THREE.Group(); group.add(mesh);
+  const rng=mulberry32((cx*92837111)^(cz*689287499)^WORLD_SEED);
+  const treeXf=[], rockXf=[], shrubXf=[], treeData=[];
+  const _m=new THREE.Matrix4(), _q=new THREE.Quaternion(), _s=new THREE.Vector3(), _p=new THREE.Vector3();
+  const obsD2=(x,z)=>Math.hypot(x-OBS.x,z-OBS.z);
+  for(let i=0;i<150;i++){
+    const x=ox+(rng()-0.5)*size, z=oz+(rng()-0.5)*size;
+    const h=getHeight(x,z); if(h<1.8||h>32) continue;
+    const n=terrainNormal(x,z); if(n.y<0.82) continue;
+    const moist=fbm(x*0.006+31.7,z*0.006-17.2,3)*0.5+0.5;
+    if(obsD2(x,z)<26) continue;
+    const roll=rng();
+    if(roll < moist*0.62){
+      const sc=0.75+rng()*0.85;
+      _p.set(x,h-0.15,z); _q.setFromAxisAngle(new THREE.Vector3(0,1,0),rng()*6.28); _s.set(sc,sc*(0.9+rng()*0.3),sc);
+      _m.compose(_p,_q,_s); treeXf.push(_m.clone());
+      treeData.push({x,z,y:h,wood:3,idx:treeXf.length-1,scale:sc});
+    } else if(roll<moist*0.62+0.10 && (1-n.y)>0.12){
+      const sc=0.5+rng()*1.5;
+      _p.set(x,h+0.1,z); _q.setFromEuler(new THREE.Euler(rng()*0.6,rng()*6.28,rng()*0.6)); _s.set(sc,sc*(0.6+rng()*0.8),sc);
+      _m.compose(_p,_q,_s); rockXf.push(_m.clone());
+    } else if(roll<moist*0.62+0.22 && h<24){
+      const sc=0.5+rng()*0.8;
+      _p.set(x,h-0.05,z); _q.setFromAxisAngle(new THREE.Vector3(0,1,0),rng()*6.28); _s.set(sc,sc,sc);
+      _m.compose(_p,_q,_s); shrubXf.push(_m.clone());
+    }
+  }
+  function makeInst(geo,mat,xfs,shadow){
+    if(!xfs.length) return null;
+    const im=new THREE.InstancedMesh(geo,mat,xfs.length);
+    for(let i=0;i<xfs.length;i++) im.setMatrixAt(i,xfs[i]);
+    im.castShadow=shadow; im.receiveShadow=true; im.instanceMatrix.needsUpdate=true;
+    group.add(im); return im;
+  }
+  const trunkIM=makeInst(trunkGeo,trunkMat,treeXf,true);
+  const canopyIM=makeInst(canopyGeo,canopyMat,treeXf,true);
+  const canopy2IM=makeInst(canopy2Geo,canopyMat2,treeXf,false);
+  makeInst(rockGeo,rockMat,rockXf,true);
+  makeInst(shrubGeo,shrubMat,shrubXf,false);
+  scene.add(group);
+  return { group, trees:treeData, trunkIM, canopyIM, canopy2IM, cx, cz };
+}
+function updateChunks(px,pz){
+  const ccx=Math.round(px/CFG.chunkSize), ccz=Math.round(pz/CFG.chunkSize);
+  const R=CFG.chunkRadius;
+  for(let dz=-R;dz<=R;dz++) for(let dx=-R;dx<=R;dx++){
+    if(dx*dx+dz*dz>R*R+2) continue;
+    const key=(ccx+dx)+','+(ccz+dz);
+    if(!chunks.has(key)&&!chunkQueue.includes(key)) chunkQueue.push(key);
+  }
+  chunkQueue.sort((a,b)=>{ const [ax,az]=a.split(',').map(Number), [bx,bz]=b.split(',').map(Number);
+    return ((ax-ccx)**2+(az-ccz)**2)-((bx-ccx)**2+(bz-ccz)**2); });
+  if(chunkQueue.length){ const key=chunkQueue.shift();
+    if(!chunks.has(key)){ const [cx,cz]=key.split(',').map(Number); chunks.set(key,buildChunk(cx,cz)); } }
+  for(const [key,ch] of chunks){
+    if((ch.cx-ccx)**2+(ch.cz-ccz)**2 > (R+2.5)**2){
+      ch.group.traverse(o=>{ if(o.geometry&&o.geometry!==trunkGeo&&o.geometry!==canopyGeo&&o.geometry!==canopy2Geo&&o.geometry!==rockGeo&&o.geometry!==shrubGeo) o.geometry.dispose(); });
+      scene.remove(ch.group); chunks.delete(key);
+    }
+  }
+}
+
+/* ---------- THE SIX SUNS ---------- */
+const SUNS = [
+  { name:'Onos',  color:new THREE.Color(1.0,0.86,0.62), size:46, lum:1.55, rise:0.915, set:0.300, maxEl:62, az0:0.45,  azArc:2.4 },
+  { name:'Trey',  color:new THREE.Color(0.95,0.95,1.0), size:18, lum:0.62, rise:0.955, set:0.420, maxEl:44, az0:1.55,  azArc:2.1 },
+  { name:'Patru', color:new THREE.Color(0.92,0.93,1.0), size:14, lum:0.50, rise:0.985, set:0.455, maxEl:38, az0:1.85,  azArc:2.1 },
+  { name:'Tano',  color:new THREE.Color(0.75,0.85,1.0), size:12, lum:0.42, rise:0.045, set:0.575, maxEl:33, az0:3.45,  azArc:1.9 },
+  { name:'Sitha', color:new THREE.Color(0.70,0.82,1.0), size:10, lum:0.36, rise:0.070, set:0.600, maxEl:30, az0:3.80,  azArc:1.9 },
+  { name:'Dovim', color:new THREE.Color(1.0,0.30,0.14), size:26, lum:0.34, rise:0.190, set:0.965, maxEl:27, az0:5.30,  azArc:1.6 },
+];
+const ECLIPSE = { start:0.685, end:0.925, totA:0.755, totB:0.875 };
+function sunPhase(sun,f){ let r=sun.rise, s=sun.set; let span=s-r; if(span<0) span+=1; let d=f-r; if(d<0) d+=1; if(d>span) return -1; return d/span; }
+function eclipseCover(f){ if(f<ECLIPSE.start||f>ECLIPSE.end) return 0; const x=(f-ECLIPSE.start)/(ECLIPSE.end-ECLIPSE.start); return smoothstep(0,0.30,x)*smoothstep(1,0.70,x)*1.0; }
+function sunState(sun,f){
+  const ph=sunPhase(sun,f);
+  if(ph<0) return { up:false, dir:new THREE.Vector3(0,-1,0), I:0, el:-0.2 };
+  const el = Math.sin(ph*Math.PI)*sun.maxEl*Math.PI/180;
+  const az = sun.az0 + (ph-0.5)*sun.azArc;
+  const dir = new THREE.Vector3(Math.cos(az)*Math.cos(el), Math.sin(el), Math.sin(az)*Math.cos(el));
+  let I = sun.lum * smoothstep(0,0.06,ph) * smoothstep(1,0.94,ph) * (0.35+0.65*Math.sin(ph*Math.PI));
+  if(sun.name==='Dovim'){ const cov=eclipseCover(f); I*=Math.max(0.0005,1-cov*0.9995); }
+  return { up:true, dir, I, el };
+}
+function glowTexture(inner,outer,hard){
+  const cv=document.createElement('canvas'); cv.width=cv.height=128;
+  const g=cv.getContext('2d'); const gr=g.createRadialGradient(64,64,0,64,64,64);
+  gr.addColorStop(0,inner); gr.addColorStop(hard,inner); gr.addColorStop(1,outer);
+  g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(cv);
+}
+const skyDist=1300;
+const sunSprites=SUNS.map(s=>{
+  const core=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTexture('rgba(255,255,255,1)','rgba(255,255,255,0)',0.22), color:s.color, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending }));
+  core.scale.setScalar(s.size*2.6);
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTexture('rgba(255,255,255,0.55)','rgba(255,255,255,0)',0.02), color:s.color, transparent:true, depthWrite:false, fog:false, blending:THREE.AdditiveBlending, opacity:0.5 }));
+  halo.scale.setScalar(s.size*9); scene.add(core,halo); return {core,halo};
+});
+const moonSprite=new THREE.Sprite(new THREE.SpriteMaterial({ map:glowTexture('rgba(2,1,3,1)','rgba(2,1,3,0)',0.78), color:0x060308, transparent:true, depthWrite:false, fog:false, opacity:0 }));
+moonSprite.scale.setScalar(SUNS[5].size*3.4); scene.add(moonSprite);
+
+/* ---------- SKY + STARS ---------- */
+const skyUniforms={ zenith:{value:new THREE.Color(0x3a6ab8)}, horizon:{value:new THREE.Color(0xc8d4e2)}, ground:{value:new THREE.Color(0x202830)}, glowDir:{value:new THREE.Vector3(0,1,0)}, glowColor:{value:new THREE.Color(0xffc080)}, glowAmt:{value:0.0} };
+const skyMat=new THREE.ShaderMaterial({ side:THREE.BackSide, depthWrite:false, fog:false, uniforms:skyUniforms,
+  vertexShader:`varying vec3 vDir; void main(){ vDir=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader:`varying vec3 vDir; uniform vec3 zenith,horizon,ground,glowDir,glowColor; uniform float glowAmt;
+    void main(){ float h=vDir.y; vec3 col = h>0.0 ? mix(horizon,zenith,pow(clamp(h,0.0,1.0),0.62)) : mix(horizon,ground,clamp(-h*4.0,0.0,1.0));
+      float g = pow(max(dot(normalize(vDir),normalize(glowDir)),0.0),5.0); col += glowColor*g*glowAmt; gl_FragColor=vec4(col,1.0); }` });
+const skyMesh=new THREE.Mesh(new THREE.SphereGeometry(1600,32,20),skyMat); scene.add(skyMesh);
+const starGeo=new THREE.BufferGeometry();
+{ const N=30000, pos=new Float32Array(N*3), col=new Float32Array(N*3), siz=new Float32Array(N);
+  const rng=mulberry32(777); const bandAxis=new THREE.Vector3(0.4,0.75,0.53).normalize(); let i=0;
+  while(i<N){ const v=new THREE.Vector3(rng()*2-1,rng()*2-1,rng()*2-1); if(v.lengthSq()>1||v.lengthSq()<0.01) continue; v.normalize();
+    const bandDist=Math.abs(v.dot(bandAxis)); if(bandDist>0.18 && rng()>0.30) continue;
+    pos[i*3]=v.x*1500; pos[i*3+1]=v.y*1500; pos[i*3+2]=v.z*1500;
+    const t=rng(); let r,g,b;
+    if(t<0.12){ r=1.0;g=0.72;b=0.55; } else if(t<0.30){ r=1.0;g=0.92;b=0.75; } else if(t<0.75){ r=0.95;g=0.97;b=1.0; } else { r=0.72;g=0.82;b=1.0; }
+    const m=0.5+rng()*0.5; col[i*3]=r*m; col[i*3+1]=g*m; col[i*3+2]=b*m;
+    siz[i]= rng()<0.012 ? 5.0+rng()*4.0 : 1.2+rng()*2.2; i++; }
+  starGeo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  starGeo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  starGeo.setAttribute('aSize',new THREE.BufferAttribute(siz,1)); }
+const starUniforms={ opacity:{value:0} };
+const starMat=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, fog:false, uniforms:starUniforms,
+  vertexShader:`attribute float aSize; varying vec3 vCol; varying float vTw; void main(){ vCol=color; vTw=fract(sin(dot(position.xy,vec2(12.9898,78.233)))*43758.5453); vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=aSize; gl_Position=projectionMatrix*mv; }`,
+  fragmentShader:`varying vec3 vCol; varying float vTw; uniform float opacity; void main(){ vec2 uv=gl_PointCoord-0.5; float d=length(uv); float a=smoothstep(0.5,0.06,d)*opacity; gl_FragColor=vec4(vCol*(0.75+0.25*vTw),a); }`, vertexColors:true });
+const stars=new THREE.Points(starGeo,starMat); scene.add(stars);
+
+/* ---------- LIGHT RIG ---------- */
+const sunLight=new THREE.DirectionalLight(0xffffff,1.2);
+sunLight.castShadow=true; sunLight.shadow.mapSize.set(2048,2048);
+sunLight.shadow.camera.near=20; sunLight.shadow.camera.far=460;
+sunLight.shadow.camera.left=-130; sunLight.shadow.camera.right=130; sunLight.shadow.camera.top=130; sunLight.shadow.camera.bottom=-130;
+sunLight.shadow.bias=-0.0006; scene.add(sunLight,sunLight.target);
+const fillLight=new THREE.DirectionalLight(0xffffff,0.4); scene.add(fillLight,fillLight.target);
+const hemiLight=new THREE.HemisphereLight(0x90a8c8,0x3a3228,0.55); scene.add(hemiLight);
+
+/* ---------- WATER ---------- */
+const waterUniforms={ time:{value:0}, sunDir:{value:new THREE.Vector3(0,1,0)}, sunCol:{value:new THREE.Color(1,1,1)}, sunI:{value:1}, skyCol:{value:new THREE.Color(0x6a88b0)}, deepCol:{value:new THREE.Color(0x0c1828)}, fogColor:{value:new THREE.Color(0xb8c4d8)}, fogDensity:{value:0.0042} };
+const waterMat=new THREE.ShaderMaterial({ transparent:true, uniforms:waterUniforms,
+  vertexShader:`uniform float time; varying vec3 vWorld; varying vec3 vNrm;
+    void main(){ vec3 p=position; vec4 w=modelMatrix*vec4(p,1.0);
+      float a1=sin(w.x*0.10+time*1.1)*0.5+sin(w.z*0.13+time*0.9)*0.5; float a2=sin(w.x*0.31-time*1.7)*0.25+sin(w.z*0.27+time*1.4)*0.25; w.y+=(a1+a2)*0.18;
+      vNrm=normalize(vec3(-(cos(w.x*0.10+time*1.1)*0.05+cos(w.x*0.31-time*1.7)*0.077),1.0,-(cos(w.z*0.13+time*0.9)*0.065+cos(w.z*0.27+time*1.4)*0.067)));
+      vWorld=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`,
+  fragmentShader:`uniform vec3 sunDir,sunCol,skyCol,deepCol,fogColor; uniform float sunI,fogDensity; varying vec3 vWorld; varying vec3 vNrm;
+    void main(){ vec3 V=normalize(cameraPosition-vWorld); vec3 N=normalize(vNrm); float fr=pow(1.0-max(dot(V,N),0.0),3.0)*0.85+0.08;
+      vec3 col=mix(deepCol,skyCol,fr); vec3 H=normalize(V+normalize(sunDir)); float spec=pow(max(dot(N,H),0.0),220.0)*sunI*3.0; col+=sunCol*spec;
+      float dist=length(cameraPosition-vWorld); float fg=1.0-exp(-fogDensity*fogDensity*dist*dist); col=mix(col,fogColor,clamp(fg,0.0,1.0)); gl_FragColor=vec4(col,0.86); }` });
+const water=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600,64,64).rotateX(-Math.PI/2),waterMat);
+water.position.y=CFG.seaLevel-0.25; scene.add(water);
+
+/* ---------- OBSERVATORY ---------- */
+const fireGroups=[];
+const flameTex=glowTexture('rgba(255,210,120,1)','rgba(255,80,10,0)',0.12);
+function makeFlame(scale){ const sp=new THREE.Sprite(new THREE.SpriteMaterial({ map:flameTex, color:0xffb050, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending })); sp.scale.set(scale,scale*1.5,scale); return sp; }
+const lightPool=[];
+for(let i=0;i<CFG.maxPointLights;i++){ const pl=new THREE.PointLight(0xff9a40,0,26,2); scene.add(pl); lightPool.push(pl); }
+(function buildObservatory(){
+  const g=new THREE.Group();
+  const stone=new THREE.MeshStandardMaterial({ color:0x8d8478, roughness:0.9 });
+  const stoneDark=new THREE.MeshStandardMaterial({ color:0x6b6258, roughness:0.92 });
+  const bronze=new THREE.MeshStandardMaterial({ color:0x8a6a3a, roughness:0.5, metalness:0.6 });
+  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(13,15,2.2,24),stoneDark); plinth.position.y=1.0; plinth.castShadow=plinth.receiveShadow=true; g.add(plinth);
+  const tower=new THREE.Mesh(new THREE.CylinderGeometry(7.5,8.5,12,20,1,false),stone); tower.position.y=8; tower.castShadow=tower.receiveShadow=true; g.add(tower);
+  const dome=new THREE.Mesh(new THREE.SphereGeometry(7.8,24,14,0,Math.PI*2,0,Math.PI/2),bronze); dome.position.y=14; dome.castShadow=true; g.add(dome);
+  const slit=new THREE.Mesh(new THREE.BoxGeometry(1.6,7,1.2),stoneDark); slit.position.set(0,16.5,0); g.add(slit);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(3,4.6,1.2),new THREE.MeshStandardMaterial({color:0x14100c,roughness:1})); door.position.set(0,4.3,8.2); g.add(door);
+  for(let i=0;i<8;i++){ const a=i/8*Math.PI*2; const s=new THREE.Mesh(new THREE.BoxGeometry(1.4,4.2+Math.sin(i*3.7)*0.8,1.0),stoneDark); s.position.set(Math.cos(a)*19,2.0,Math.sin(a)*19); s.rotation.y=a; s.castShadow=s.receiveShadow=true; g.add(s); }
+  const brazier=new THREE.Mesh(new THREE.CylinderGeometry(1.5,0.9,1.6,10),bronze); brazier.position.set(0,2.9,12.5); brazier.castShadow=true; g.add(brazier);
+  const fl=makeFlame(5.5); fl.position.set(0,4.6,12.5); g.add(fl);
+  const fl2=makeFlame(2.6); fl2.position.set(0,4.0,12.5); g.add(fl2);
+  g.position.set(OBS.x,OBS.y,OBS.z); scene.add(g);
+  fireGroups.push({ pos:new THREE.Vector3(OBS.x,OBS.y+4.0,OBS.z+12.5), sprites:[fl,fl2], strength:3.2, radius:30, eternal:true });
+})();
+
+/* ---------- TORCHES ---------- */
+const torchStickGeo=new THREE.CylinderGeometry(0.07,0.10,1.5,6);
+const torchHeadGeo=new THREE.SphereGeometry(0.14,8,6);
+const torchStickMat=new THREE.MeshStandardMaterial({color:0x4a3826,roughness:0.95});
+const torchHeadMat=new THREE.MeshStandardMaterial({color:0xff8830,emissive:0xff6a10,emissiveIntensity:2.2,roughness:0.6});
+function plantTorch(x,z){
+  const y=getHeight(x,z); const grp=new THREE.Group();
+  const stick=new THREE.Mesh(torchStickGeo,torchStickMat); stick.position.y=0.75; stick.castShadow=true; grp.add(stick);
+  const head=new THREE.Mesh(torchHeadGeo,torchHeadMat); head.position.y=1.55; grp.add(head);
+  const fl=makeFlame(1.6); fl.position.y=1.95; grp.add(fl);
+  grp.position.set(x,y,z); grp.rotation.y=Math.random()*6.28; grp.rotation.z=(Math.random()-0.5)*0.12; scene.add(grp);
+  fireGroups.push({ pos:new THREE.Vector3(x,y+1.8,z), sprites:[fl], strength:1.0, radius:16 });
+}
+const _fv=new THREE.Vector3();
+function updateFires(t,playerPos){
+  const sorted=fireGroups.map(f=>({f,d:f.pos.distanceToSquared(playerPos)})).sort((a,b)=>a.d-b.d);
+  for(let i=0;i<lightPool.length;i++){
+    const pl=lightPool[i];
+    if(i<sorted.length && sorted[i].d<160*160){
+      const f=sorted[i].f; const flick=0.82+0.18*Math.sin(t*11+f.pos.x*7.3)+0.10*Math.sin(t*23+f.pos.z*3.1);
+      pl.position.copy(f.pos); pl.intensity=18*f.strength*flick; pl.distance=f.radius*(f.eternal?1.6:1.0);
+      pl.color.setHSL(0.066+0.012*Math.sin(t*5+f.pos.x),0.95,0.55); f._flick=flick;
+    } else pl.intensity=0;
+  }
+  for(const f of fireGroups){ const fl=f._flick||0.9;
+    for(let k=0;k<f.sprites.length;k++){ const s=f.sprites[k], base=(k===0?1:0.5)*(f.strength>2?5.5:f.strength>0.5?1.6:1.0);
+      s.scale.set(base*fl,base*1.5*(0.9+0.2*Math.sin(t*13+f.pos.x*2)),base); s.material.opacity=0.85+0.15*Math.sin(t*17+f.pos.z); } }
+}
+function lightAt(pos,f){
+  let L=0;
+  for(const s of SUNS){ const st=sunState(s,f); if(st.up) L+=st.I*1.1; }
+  for(const fg of fireGroups){ const d=fg.pos.distanceTo(pos); const r=fg.radius*(fg.eternal?1.7:1.15); if(d<r) L+=fg.strength*0.85*(1-d/r); }
+  return L;
+}
+
+/* ---------- EVIDENCE FRAGMENTS in the world ---------- */
+const FRAGMENTS = [
+  { lab:'BURNED ARCHIVE PAGE',    txt:'“They built the towers to remember. In the last darkness, the towers burned first.”', img:'rendered_assets/resources_and_evidence/archive_journal.png' },
+  { lab:'ASTRONOMER’S PLATE',     txt:'An etched plate shows six suns — and a seventh shadow no instrument had ever been asked to name.', img:'rendered_assets/resources_and_evidence/evidence_crystal_shard.png' },
+  { lab:'SEALED OBSERVATORY LOG', txt:'A brittle log warns of a darkness that returns on a cycle longer than any single memory can hold.', img:'rendered_assets/resources_and_evidence/archive_journal.png' },
+  { lab:'PUBLIC NOTICE',          txt:'Half torn from a wall: CITIZENS ARE ADVISED TO REMAIN CALM. THE SUNS WILL RETURN. THE SUNS ALWAYS RETURN.', img:'rendered_assets/resources_and_evidence/evidence_crystal_shard.png' },
+  { lab:'ROADSIDE PLACARD',       txt:'A ruined placard, letters still legible: LIGHT YOUR LAMPS BEFORE THE LAST SUN SETS.', img:'rendered_assets/resources_and_evidence/wood_and_resin_bundle.png' },
+];
+const evidenceNodes=[]; // {mesh, glow, data, taken}
+const evGlowTex=glowTexture('rgba(150,220,255,1)','rgba(80,140,255,0)',0.2);
+function spawnEvidence(){
+  const octGeo=new THREE.OctahedronGeometry(0.6,0);
+  const octMat=new THREE.MeshStandardMaterial({ color:0x8fdcff, emissive:0x2a7fbf, emissiveIntensity:1.6, roughness:0.3, metalness:0.2, transparent:true, opacity:0.9 });
+  // place along a ring between spawn ridge and observatory
+  for(let i=0;i<FRAGMENTS.length;i++){
+    let placed=false;
+    for(let attempt=0; attempt<40 && !placed; attempt++){
+      const ang=(i/FRAGMENTS.length)*Math.PI*2 + (attempt*0.5);
+      const r=40+ (attempt%4)*16 + i*6;
+      const x=OBS.x+Math.cos(ang)*r, z=OBS.z+Math.sin(ang)*r;
+      const h=getHeight(x,z);
+      if(h>3 && h<30){
+        const grp=new THREE.Group();
+        const mesh=new THREE.Mesh(octGeo,octMat.clone()); mesh.position.y=1.1; mesh.castShadow=true; grp.add(mesh);
+        const glow=new THREE.Sprite(new THREE.SpriteMaterial({ map:evGlowTex, color:0x9fd8ff, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, opacity:0.85 }));
+        glow.scale.setScalar(4.2); glow.position.y=1.1; grp.add(glow);
+        grp.position.set(x,h,z); scene.add(grp);
+        evidenceNodes.push({ grp, mesh, glow, data:FRAGMENTS[i], x, z, y:h, taken:false });
+        placed=true;
+      }
+    }
+  }
+}
+function nearestEvidence(){
+  let best=null,bestD=4.2;
+  for(const ev of evidenceNodes){ if(ev.taken) continue; const d=Math.hypot(ev.x-player.pos.x,ev.z-player.pos.z); if(d<bestD){ bestD=d; best=ev; } }
+  return best;
+}
+
+/* ---------- ATMOSPHERE ---------- */
+const PAL={ day:{z:new THREE.Color(0x2e62b4),h:new THREE.Color(0xbcd0e4),f:new THREE.Color(0xb4c6da)}, dusk:{z:new THREE.Color(0x2c2450),h:new THREE.Color(0xff9450),f:new THREE.Color(0xc88a64)}, dovim:{z:new THREE.Color(0x150812),h:new THREE.Color(0x611812),f:new THREE.Color(0x38100e)}, night:{z:new THREE.Color(0x030208),h:new THREE.Color(0x07060e),f:new THREE.Color(0x050409)} };
+const _z=new THREE.Color(), _h=new THREE.Color(), _f2=new THREE.Color();
+let starVis=0;
+function updateAtmosphere(f,playerPos,t){
+  const states=SUNS.map(s=>sunState(s,f));
+  let D=0; for(const st of states) D+=st.I;
+  let di=-1,si=-1;
+  for(let i=0;i<states.length;i++){ if(states[i].I>(di<0?0:states[di].I)) {si=di; di=i;} else if(states[i].I>(si<0?0:states[si].I)) si=i; }
+  const dovimAmt = clamp(states[5].I/0.30,0,1)*(1-clamp((D-states[5].I)/0.3,0,1));
+  const duskAmt  = clamp((D-0.25)/0.55,0,1);
+  const dayAmt   = clamp((D-0.9)/1.1,0,1);
+  _z.copy(PAL.night.z); _h.copy(PAL.night.h); _f2.copy(PAL.night.f);
+  _z.lerp(PAL.dovim.z,dovimAmt); _h.lerp(PAL.dovim.h,dovimAmt); _f2.lerp(PAL.dovim.f,dovimAmt);
+  _z.lerp(PAL.dusk.z,duskAmt);   _h.lerp(PAL.dusk.h,duskAmt);   _f2.lerp(PAL.dusk.f,duskAmt);
+  _z.lerp(PAL.day.z,dayAmt);     _h.lerp(PAL.day.h,dayAmt);     _f2.lerp(PAL.day.f,dayAmt);
+  skyUniforms.zenith.value.copy(_z); skyUniforms.horizon.value.copy(_h); skyUniforms.ground.value.copy(_f2).multiplyScalar(0.5);
+  scene.fog.color.copy(_f2); scene.fog.density=lerp(0.0026,0.0042,clamp(D/1.4,0,1));
+  waterUniforms.fogColor.value.copy(_f2); waterUniforms.fogDensity.value=scene.fog.density; waterUniforms.skyCol.value.copy(_h).lerp(_z,0.4);
+  if(di>=0&&states[di].I>0.015){ const st=states[di];
+    sunLight.intensity=clamp(st.I*2.4,0,3.2); sunLight.color.copy(SUNS[di].color);
+    sunLight.position.copy(playerPos).addScaledVector(st.dir,260); sunLight.target.position.copy(playerPos); sunLight.castShadow=st.I>0.05;
+    waterUniforms.sunDir.value.copy(st.dir); waterUniforms.sunCol.value.copy(SUNS[di].color); waterUniforms.sunI.value=st.I;
+    skyUniforms.glowDir.value.copy(st.dir); skyUniforms.glowColor.value.copy(SUNS[di].color);
+    skyUniforms.glowAmt.value=clamp(st.I*1.5,0,1.2)*(1-clamp(st.el/0.9,0,0.75));
+  } else { sunLight.intensity=0; skyUniforms.glowAmt.value=0; waterUniforms.sunI.value=0; }
+  if(si>=0&&states[si].I>0.015){ fillLight.intensity=clamp(states[si].I*1.3,0,1.4); fillLight.color.copy(SUNS[si].color); fillLight.position.copy(playerPos).addScaledVector(states[si].dir,260); fillLight.target.position.copy(playerPos); } else fillLight.intensity=0;
+  hemiLight.intensity=0.07+clamp(D,0,2)*0.30; hemiLight.color.copy(_z).lerp(_h,0.5); hemiLight.groundColor.copy(_f2).multiplyScalar(0.6);
+  starVis = clamp(1 - D*2.6, 0, 1);
+  const cov=eclipseCover(f); starVis=Math.max(starVis, cov*smoothstep(0.05,0.0,D));
+  starUniforms.opacity.value=lerp(starUniforms.opacity.value, starVis, 0.04);
+  stars.rotation.y=t*0.004;
+  renderer.toneMappingExposure=lerp(renderer.toneMappingExposure, lerp(1.05,1.55,starVis), 0.02);
+  for(let i=0;i<SUNS.length;i++){ const st=states[i], sp=sunSprites[i];
+    if(st.up&&st.I>0.001){ sp.core.visible=sp.halo.visible=true; sp.core.position.copy(playerPos).addScaledVector(st.dir,skyDist); sp.halo.position.copy(sp.core.position);
+      const horizFade=smoothstep(-0.02,0.04,st.el); sp.core.material.opacity=horizFade; sp.halo.material.opacity=0.55*horizFade*clamp(st.I/SUNS[i].lum,0,1); } else sp.core.visible=sp.halo.visible=false; }
+  if(f>ECLIPSE.start&&f<ECLIPSE.end&&states[5].up){ const x=(f-ECLIPSE.start)/(ECLIPSE.end-ECLIPSE.start); const dir=states[5].dir.clone();
+    const side=new THREE.Vector3().crossVectors(dir,new THREE.Vector3(0,1,0)).normalize(); const up2=new THREE.Vector3().crossVectors(side,dir).normalize();
+    const off=(x-0.5)*0.16; dir.addScaledVector(side,off).addScaledVector(up2,off*0.18).normalize();
+    moonSprite.position.copy(playerPos).addScaledVector(dir,skyDist*0.985); moonSprite.material.opacity=0.96*smoothstep(0,0.06,x)*smoothstep(1,0.94,x); moonSprite.visible=true; } else moonSprite.visible=false;
+  skyMesh.position.copy(playerPos); stars.position.copy(playerPos); water.position.x=playerPos.x; water.position.z=playerPos.z;
+  return { D, states };
+}
+
+/* ---------- PLAYER ---------- */
+const player={ pos:new THREE.Vector3(), vel:new THREE.Vector3(), yaw:0, pitch:0, grounded:false, swimming:false, bob:0 };
+function resetSpawn(){
+  for(let r=45;r<120;r+=8) for(let a=0;a<360;a+=20){
+    const x=OBS.x+Math.cos(a*Math.PI/180)*r, z=OBS.z+Math.sin(a*Math.PI/180)*r;
+    if(getHeight(x,z)>2.5){ player.pos.set(x,getHeight(x,z)+CFG.eyeHeight,z); player.yaw=Math.atan2(OBS.x-x,OBS.z-z)+Math.PI; player.vel.set(0,0,0); return; }
+  }
+  player.pos.set(OBS.x,OBS.y+CFG.eyeHeight,OBS.z+30); player.vel.set(0,0,0);
+}
+resetSpawn();
+
+const keys={};
+addEventListener('keydown',e=>{
+  if(e.code==='Escape'){ if(running) openPause(); return; }
+  keys[e.code]=true;
+  if(!running) return;
+  if(e.code==='KeyE') tryInteract();
+  if(e.code==='KeyF') tryPlantTorch();
+});
+addEventListener('keyup',e=>{ keys[e.code]=false; });
+let pointerLocked=false;
+document.addEventListener('pointerlockchange',()=>{ pointerLocked=document.pointerLockElement===renderer.domElement; });
+renderer.domElement.addEventListener('click',()=>{ if(running&&!pointerLocked) renderer.domElement.requestPointerLock(); });
+addEventListener('mousemove',e=>{ if(!pointerLocked) return; player.yaw-=e.movementX*0.0021; player.pitch=clamp(player.pitch-e.movementY*0.0021,-1.45,1.45); });
+function updatePlayer(dt){
+  const speed=(keys['ShiftLeft']||keys['ShiftRight'] ? CFG.runSpeed : CFG.walkSpeed) * RUN.speedMul;
+  const fwd=new THREE.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw));
+  const right=new THREE.Vector3(-fwd.z,0,fwd.x);
+  const wish=new THREE.Vector3();
+  if(keys['KeyW']) wish.add(fwd); if(keys['KeyS']) wish.sub(fwd); if(keys['KeyD']) wish.add(right); if(keys['KeyA']) wish.sub(right);
+  if(wish.lengthSq()>0) wish.normalize();
+  const groundH=getHeight(player.pos.x,player.pos.z); player.swimming=groundH<-1.5;
+  if(player.swimming){ const surf=-0.25+1.0; player.pos.y=lerp(player.pos.y,surf,clamp(dt*4,0,1)); player.vel.y=0; player.pos.addScaledVector(wish,speed*0.42*dt); player.bob+=dt*2; }
+  else { const ahead=getHeight(player.pos.x+wish.x*1.2,player.pos.z+wish.z*1.2); const slope=(ahead-groundH)/1.2; const slopeFactor=slope>0?clamp(1-slope*0.45,0.25,1):1;
+    player.pos.addScaledVector(wish,speed*slopeFactor*dt); player.vel.y-=CFG.gravity*dt; player.pos.y+=player.vel.y*dt;
+    const gH=getHeight(player.pos.x,player.pos.z);
+    if(player.pos.y<=gH+CFG.eyeHeight){ player.pos.y=gH+CFG.eyeHeight; player.vel.y=0; player.grounded=true; } else player.grounded=false;
+    if(keys['Space']&&player.grounded){ player.vel.y=CFG.jumpVel; player.grounded=false; }
+    if(wish.lengthSq()>0&&player.grounded) player.bob+=dt*(speed>10?11:7.5); }
+  camera.position.copy(player.pos); camera.position.y+=Math.sin(player.bob)*0.05;
+  camera.rotation.order='YXZ'; camera.rotation.set(player.pitch,player.yaw,madRoll);
+}
+
+/* =========================================================================
+   GAME STATE — Option A classroom systems
+   ========================================================================= */
+const ROLES = {
+  astronomer:{ name:'Astronomer', tag:'Prediction · evidence', desc:'Reads the sky. Begins with a page of eclipse notes, but the public sees the Astronomer as distant, so trust shifts slowly.', pros:'+ starts with 1 evidence · trust changes ×0.6', evBonus:1, trustMul:0.6, speedMul:1, drainMul:1, startFuel:0 },
+  journalist:{ name:'Journalist', tag:'Rhetoric · audience', desc:'Knows how to move a crowd. Broadcasts and debate land harder — but carries less fuel to the ridge.', pros:'+ trust changes ×1.5 · − start fuel', evBonus:0, trustMul:1.5, speedMul:1, drainMul:1, startFuel:-1 },
+  citizen:{ name:'Citizen', tag:'Fear · the crowd', desc:'One of the many. Steadier near people and paths — composure drains more slowly — but starts with no evidence.', pros:'+ composure drain ×0.75', evBonus:0, trustMul:1, speedMul:1, drainMul:0.75, startFuel:0 },
+  archivist:{ name:'Archivist', tag:'Memory · recurrence', desc:'Keeper of records. Evidence reveals more, and preserved archives make for stronger endings — but moves a little slower.', pros:'+ richer archive endings · − speed', evBonus:0, trustMul:1, speedMul:0.9, drainMul:1, startFuel:0, richArchive:true },
+};
+const DIFFS = {
+  student:{ name:'Student', tag:'Guided first play', desc:'Slow composure drain, generous fuel, prompts on. Best for a first classroom run.', runtime:8, drain:0.6, fuel:4, prompts:true },
+  standard:{ name:'Standard', tag:'The 7-minute cycle', desc:'Moderate scarcity. You must choose between evidence, fuel, and speed.', runtime:6, drain:1.0, fuel:3, prompts:true },
+  hard:{ name:'Hard', tag:'For replay', desc:'Faster eclipse, less fuel, harsher star exposure, one broadcast attempt.', runtime:4, drain:1.5, fuel:2, prompts:false },
+  custom:{ name:'Custom', tag:'Instructor mode', desc:'Set runtime, drain, evidence goal, and public trust.', runtime:6, drain:1.0, fuel:3, prompts:true, custom:true },
+};
+const CHAPTERS = {
+  1:{ name:'Before Nightfall', tag:'Chapter I', desc:'The full loop. Begin on the ridge in the long day with the suns still high.', startFrac:0.04 },
+  2:{ name:'The Eclipse', tag:'Chapter II', desc:'Begin at dusk with Dovim alone and reduced time. Straight to the hard choices.', startFrac:0.60 },
+  3:{ name:'The Stars', tag:'Chapter III', desc:'Begin at the edge of totality for discussion and demonstration.', startFrac:0.70 },
+};
+
+let role='standard', roleKey='astronomer', diffKey='standard', chapter=1;
+const RUN = { drain:1, trustMul:1, speedMul:1, startFuel:3, prompts:true, trustEnabled:true, evidenceGoal:2, richArchive:false };
+
+// live meters
+let sanity=100;            // Composure
+let wood=3;               // Fuel
+let publicTrust=50;
+let evidenceCount=0;      // collected fragments + bonus
+let collectedFragments=[];
+let archivePreserved=false, starWitnessed=false, broadcastChoice=null, carriedFlame=false, telescopeUsed=false, broadcastUsed=false;
+let visitedStations=[];
+let stats={ torches:0, woodGathered:0 };
+let running=false, dead=false, paused=false, ended=false;
+let timeScale=1, gameTime=CFG.startFrac*CFG.cycleSeconds, madRoll=0;
+let hubOpen=false, hubEntryF=0;
+
+const $=id=>document.getElementById(id);
+function message(text,quiet){
+  const log=$('msgLog'); const div=document.createElement('div'); div.className='msg'+(quiet?' quiet':''); div.textContent=text;
+  log.appendChild(div); while(log.children.length>3) log.removeChild(log.firstChild);
+}
+
+/* ---------- interaction ---------- */
+function nearestTree(){
+  let best=null,bestD=4.6;
+  const ccx=Math.round(player.pos.x/CFG.chunkSize), ccz=Math.round(player.pos.z/CFG.chunkSize);
+  for(let dz=-1;dz<=1;dz++) for(let dx=-1;dx<=1;dx++){ const ch=chunks.get((ccx+dx)+','+(ccz+dz)); if(!ch) continue;
+    for(const tr of ch.trees){ if(tr.wood<=0) continue; const d=Math.hypot(tr.x-player.pos.x,tr.z-player.pos.z); if(d<bestD){ bestD=d; best={tr,ch}; } } }
+  return best;
+}
+function nearestFire(){ for(const fg of fireGroups){ if(fg.pos.distanceTo(player.pos)<fg.radius*0.55) return fg; } return null; }
+function nearObservatory(){ return Math.hypot(player.pos.x-OBS.x, player.pos.z-OBS.z) < 22; }
+const _tq=new THREE.Quaternion(), _tp=new THREE.Vector3(), _ts=new THREE.Vector3(), _tm=new THREE.Matrix4();
+function tryInteract(){
+  if(!running) return;
+  // 1) enter observatory
+  if(nearObservatory()){ openHub(); return; }
+  // 2) evidence
+  const ev=nearestEvidence();
+  if(ev){ collectEvidence(ev); return; }
+  // 3) gather wood
+  const hit=nearestTree();
+  if(hit){
+    hit.tr.wood--; wood++; stats.woodGathered++;
+    message(hit.tr.wood>0?'You gather an armful of branches.':'The tree is stripped bare.',true);
+    if(hit.tr.wood<=0){ _tp.set(hit.tr.x,hit.tr.y-0.15,hit.tr.z); _tq.identity(); _ts.set(hit.tr.scale*0.18,hit.tr.scale*0.06,hit.tr.scale*0.18); _tm.compose(_tp,_tq,_ts);
+      hit.ch.canopyIM.setMatrixAt(hit.tr.idx,_tm); hit.ch.canopy2IM.setMatrixAt(hit.tr.idx,_tm); hit.ch.canopyIM.instanceMatrix.needsUpdate=true; hit.ch.canopy2IM.instanceMatrix.needsUpdate=true; }
+    return;
+  }
+  // 4) warm at a fire
+  const fire=nearestFire(); if(fire){ message('You warm yourself. The flame steadies you.',true); sanity=clamp(sanity+4,0,100); }
+}
+function tryPlantTorch(){
+  if(!running) return;
+  if(wood<1){ message('No fuel — find a tree while light remains.',true); return; }
+  const fx=player.pos.x-Math.sin(player.yaw)*2.4, fz=player.pos.z-Math.cos(player.yaw)*2.4;
+  if(getHeight(fx,fz)<0.2){ message('The torch would drown here.',true); return; }
+  wood--; stats.torches++; plantTorch(fx,fz); message('A small fire against the coming dark.',true);
+}
+let fragTimer=0;
+function collectEvidence(ev){
+  ev.taken=true; scene.remove(ev.grp);
+  collectedFragments.push(ev.data); evidenceCount=Math.min(5, evidenceCount+1);
+  const rich = RUN.richArchive ? ' The Archivist reads a second meaning beneath the first.' : '';
+  $('fragImg').src=ev.data.img; $('fragLab').textContent='EVIDENCE RECOVERED · '+ev.data.lab; $('fragTxt').textContent=ev.data.txt+rich;
+  $('fragToast').classList.add('show'); fragTimer=6;
+  message('Evidence recovered. ('+evidenceCount+' fragments)',true);
+}
+
+/* ---------- lore events ---------- */
+const EVENTS=[
+  { f:0.055, t:'The six suns stand witness. This light will not last.' },
+  { f:0.290, t:'Golden Onos touches the horizon. It will not rise again until the darkness has passed.' },
+  { f:0.430, t:'Trey and Patru slip away together, as they always have.' },
+  { f:0.585, t:'Tano and Sitha abandon the sky. Only red Dovim remains.' },
+  { f:0.615, t:'Dovim alone. The world has turned the colour of an old wound. Reach the Observatory.' },
+  { f:0.690, t:'Something is eating Dovim. The eclipse has begun.' },
+  { f:0.758, t:'THE STARS. Thirty thousand burning eyes. Do not stand in darkness.' },
+  { f:0.878, t:'Dovim crawls back from behind the moon. The worst is over — if you are still you.' },
+];
+let eventIdx=0,lastF=0;
+
+/* ---------- HUD ---------- */
+function phaseName(f){
+  const cov=eclipseCover(f);
+  if(cov>0.96) return 'NIGHTFALL';
+  if(f>ECLIPSE.start&&f<ECLIPSE.end) return 'the eclipse of Dovim';
+  if(f>0.60&&f<ECLIPSE.start) return 'Dovim alone';
+  if(f>0.30&&f<=0.60) return 'the gathering dusk';
+  if(f>=ECLIPSE.end||f<0.055) return 'dawn';
+  return 'the long day';
+}
+function timeToNightfall(f){
+  // seconds until eclipse totality begins (ECLIPSE.totA), within this cycle
+  let target=ECLIPSE.totA; let df=target-f; if(df<0) df+=1;
+  return df*CFG.cycleSeconds/timeScale;
+}
+function fmtTime(s){ s=Math.max(0,Math.round(s)); const m=Math.floor(s/60), ss=s%60; return m+':'+String(ss).padStart(2,'0'); }
+function updateHUD(f,L){
+  $('composureFill').style.width=sanity+'%';
+  $('composureFill').style.backgroundColor = sanity>60?'var(--good)':sanity>30?'var(--warn)':'var(--bad)';
+  $('lightFill').style.width=clamp(L/1.6,0,1)*100+'%';
+  $('lightFill').style.backgroundColor='linear-gradient(90deg,#5a4a2a,#ffd27a)';
+  $('lightFill').style.background='linear-gradient(90deg,#5a4a2a,#ffd27a)';
+  $('trustFill').style.width=publicTrust+'%';
+  $('trustFill').style.backgroundColor = RUN.trustEnabled ? 'var(--trust)' : '#6b5836';
+  $('evVal').textContent=evidenceCount+' / 5';
+  $('fuelVal').textContent=wood;
+  $('timerVal').textContent=fmtTime(timeToNightfall(f));
+  $('phaseLabel').textContent=phaseName(f);
+  $('mTrust').style.display = RUN.trustEnabled ? '' : 'none';
+  const dx=OBS.x-player.pos.x, dz=OBS.z-player.pos.z; const ang=Math.atan2(dx,dz)-player.yaw+Math.PI;
+  $('obsArrow').style.transform='rotate('+(-ang*180/Math.PI)+'deg)'; $('obsDist').textContent=Math.round(Math.hypot(dx,dz))+'m';
+  const tip=$('interactTip'); const tree=nearestTree(), ev=nearestEvidence();
+  if(nearObservatory()){ tip.style.display='block'; tip.textContent='E — Enter the Observatory'; }
+  else if(ev){ tip.style.display='block'; tip.textContent='E — Recover evidence'; }
+  else if(tree){ tip.style.display='block'; tip.textContent='E — Gather fuel ('+tree.tr.wood+' left)'; }
+  else tip.style.display='none';
+  const dread=clamp((100-sanity)/100,0,1);
+  if(!reducedMotion){ $('vignette').style.opacity=clamp(dread*0.9+starVis*0.25,0,0.96); $('redPulse').style.opacity= sanity<35 ? (0.25+0.2*Math.sin(perfT*6))*(1-sanity/35+0.3) : 0; }
+  else { $('vignette').style.opacity=clamp(dread*0.5+starVis*0.15,0,0.6); $('redPulse').style.opacity=0; }
+}
+function updateObjective(f){
+  if(!RUN.prompts){ $('objective').style.display='none'; return; }
+  $('objective').style.display='';
+  let txt;
+  if(f<0.30) txt='Survey the ridge. Gather fuel and recover evidence while the suns still shine.';
+  else if(f<0.60) txt='Dusk gathers. Plant torches to hold a safe route toward the Observatory.';
+  else if(f<ECLIPSE.start) txt='Only Dovim remains. Reach the Observatory and press E to enter.';
+  else if(f<ECLIPSE.end) txt='The eclipse deepens. Stay in light. Decide what to preserve.';
+  else txt='Dawn approaches. Keep a flame between yourself and the sky.';
+  if(nearObservatory() && f>0.4 && visitedStations.length<2) txt='Press E to enter the Observatory and choose your stations.';
+  $('objective').textContent=txt;
+}
+
+/* ---------- AUDIO (kept, gated by setting) ---------- */
+let AC=null, windGain=null, droneGain=null, droneOsc2=null, musicBus=null, noiseBuf=null, audioEnabled=true;
+function initAudio(){
+  if(AC||!audioEnabled) return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  const len=AC.sampleRate*3, buf=AC.createBuffer(1,len,AC.sampleRate); const d=buf.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1; noiseBuf=buf;
+  const src=AC.createBufferSource(); src.buffer=buf; src.loop=true; const bp=AC.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=420; bp.Q.value=0.6;
+  windGain=AC.createGain(); windGain.gain.value=0.05; src.connect(bp).connect(windGain).connect(AC.destination); src.start();
+  const o1=AC.createOscillator(), o2=AC.createOscillator(); o1.type='sawtooth'; o2.type='sawtooth'; o1.frequency.value=48; o2.frequency.value=48.7;
+  const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=160; droneGain=AC.createGain(); droneGain.gain.value=0;
+  o1.connect(lp); o2.connect(lp); lp.connect(droneGain).connect(AC.destination); o1.start(); o2.start(); droneOsc2=o2;
+  const comp=AC.createDynamicsCompressor(); comp.threshold.value=-18; comp.ratio.value=4; musicBus=AC.createGain(); musicBus.gain.value=0.95; musicBus.connect(comp).connect(AC.destination);
+}
+let nextBeat=0;
+function thump(strong){ if(!AC) return; const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.setValueAtTime(52,AC.currentTime); o.frequency.exponentialRampToValueAtTime(30,AC.currentTime+0.12); g.gain.setValueAtTime(strong?0.5:0.3,AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001,AC.currentTime+0.22); o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+0.25); }
+let pad=null, musicOn=false, musicStart=0, nextDrum=0, nextSting=0, nextRoll=0;
+function startPad(){ if(pad||!AC) return; const t=AC.currentTime; const lp=AC.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=260; lp.Q.value=1.4;
+  const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.setTargetAtTime(0.15,t,3.0); lp.connect(g).connect(musicBus); const oscs=[];
+  for(const f0 of [73.42,87.31,110.0,146.83]) for(const det of [0.996,1.005]){ const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=f0*det; o.connect(lp); o.start(); oscs.push(o); }
+  const lfo=AC.createOscillator(); lfo.frequency.value=0.06; const lfoG=AC.createGain(); lfoG.gain.value=170; lfo.connect(lfoG).connect(lp.frequency); lfo.start(); oscs.push(lfo);
+  const tg=AC.createGain(); tg.gain.setValueAtTime(0.0001,t); tg.gain.setTargetAtTime(0.05,t,5.0); tg.connect(musicBus);
+  for(const f0 of [587.33,880.0]){ const o=AC.createOscillator(); o.type='triangle'; o.frequency.value=f0; const og=AC.createGain(); og.gain.value=0.5; o.connect(og).connect(tg); o.start(); oscs.push(o); }
+  const trem=AC.createOscillator(); trem.frequency.value=6.5; const tremG=AC.createGain(); tremG.gain.value=0.35; trem.connect(tremG).connect(tg.gain); trem.start(); oscs.push(trem); pad={oscs,gains:[g,tg],filter:lp,trem}; }
+function stopPad(){ if(!pad) return; const t=AC.currentTime; for(const g of pad.gains) g.gain.setTargetAtTime(0.0001,t,2.2); const old=pad; pad=null; setTimeout(()=>{ for(const o of old.oscs){ try{o.stop();}catch(e){} } },9000); }
+function drum(intense){ if(!AC) return; const t=AC.currentTime; const o=AC.createOscillator(); o.type='sine'; o.frequency.setValueAtTime(intense?72:56,t); o.frequency.exponentialRampToValueAtTime(33,t+0.42); const g=AC.createGain(); g.gain.setValueAtTime(intense?0.6:0.42,t); g.gain.exponentialRampToValueAtTime(0.001,t+(intense?1.1:0.8)); o.connect(g).connect(musicBus); o.start(t); o.stop(t+1.2); const n=AC.createBufferSource(); n.buffer=noiseBuf; const nf=AC.createBiquadFilter(); nf.type='lowpass'; nf.frequency.value=240; const ng=AC.createGain(); ng.gain.setValueAtTime(intense?0.5:0.32,t); ng.gain.exponentialRampToValueAtTime(0.001,t+0.32); n.connect(nf).connect(ng).connect(musicBus); n.start(t); n.stop(t+0.4); }
+function drumRoll(){ if(!AC) return; const t=AC.currentTime; const n=AC.createBufferSource(); n.buffer=noiseBuf; n.loop=true; const nf=AC.createBiquadFilter(); nf.type='lowpass'; nf.frequency.value=300; const ng=AC.createGain(); ng.gain.setValueAtTime(0.0001,t); ng.gain.exponentialRampToValueAtTime(0.30,t+2.2); ng.gain.exponentialRampToValueAtTime(0.001,t+2.7); n.connect(nf).connect(ng).connect(musicBus); n.start(t); n.stop(t+2.8); setTimeout(()=>drum(true),2150); }
+function stinger(){ if(!AC) return; const t=AC.currentTime; const bp2=AC.createBiquadFilter(); bp2.type='bandpass'; bp2.frequency.value=620; bp2.Q.value=1.1; const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.11,t+1.5); g.gain.exponentialRampToValueAtTime(0.0001,t+3.6); bp2.connect(g).connect(musicBus); for(const f0 of [220.0,233.08,311.13]){ const o=AC.createOscillator(); o.type='sawtooth'; o.frequency.value=f0; o.connect(bp2); o.start(t); o.stop(t+3.7); } }
+function updateAudio(dt,L){
+  if(!AC) return;
+  const wind=0.035+starVis*0.03+0.02*Math.sin(perfT*0.37)+0.012*Math.sin(perfT*1.13); windGain.gain.setTargetAtTime(wind,AC.currentTime,0.4);
+  droneGain.gain.setTargetAtTime(starVis*0.085,AC.currentTime,1.2); if(droneOsc2) droneOsc2.frequency.setTargetAtTime(48.7+starVis*1.6,AC.currentTime,1);
+  if(starVis>0.45&&!musicOn){ musicOn=true; musicStart=perfT; drumRoll(); startPad(); nextDrum=perfT+3.2; nextSting=perfT+6; nextRoll=perfT+24; }
+  if(starVis<0.15&&musicOn){ musicOn=false; stopPad(); }
+  if(musicOn){ const inten=clamp((perfT-musicStart)/15,0,1)*0.55+starVis*0.45;
+    if(perfT>nextDrum){ drum(Math.random()<inten*0.75); if(Math.random()<0.4) setTimeout(()=>drum(false),230); nextDrum=perfT+lerp(2.6,1.0,inten)*(0.8+Math.random()*0.45); }
+    if(perfT>nextSting){ stinger(); nextSting=perfT+5.5+Math.random()*6; }
+    if(perfT>nextRoll){ drumRoll(); nextRoll=perfT+20+Math.random()*14; }
+    if(pad){ const dread=(100-sanity)/100; pad.filter.frequency.setTargetAtTime(260+inten*820+dread*420,AC.currentTime,0.8); pad.trem.frequency.setTargetAtTime(6.5+dread*4.5,AC.currentTime,0.8); } }
+  if(sanity<55){ const rate=lerp(1.4,0.32,1-sanity/55); if(perfT>nextBeat){ thump(sanity<25); nextBeat=perfT+rate; setTimeout(()=>thump(false),140); } }
+}
+
+/* =========================================================================
+   SCREEN / MENU MANAGEMENT
+   ========================================================================= */
+const SCREENS=['mainMenu','roleSelect','difficultySelect','missionCard','settings','chapterSelect','archiveScreen','creditsScreen','howtoScreen','pauseScreen','observatoryHub','eventCard','endingScreen','collapseScreen'];
+function showScreen(id){ SCREENS.forEach(s=>$(s).classList.toggle('on', s===id)); }
+function hideScreens(){ SCREENS.forEach(s=>$(s).classList.remove('on')); }
+function anyScreenOpen(){ return SCREENS.some(s=>$(s).classList.contains('on')); }
+
+// generic Back buttons
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',()=>showScreen(b.getAttribute('data-back'))));
+
+/* ---------- accessibility settings ---------- */
+let reducedMotion=false;
+const SET={ reduced:false, contrast:false, bigtext:false, audio:true, prompts:true };
+function loadSettings(){ try{ const s=JSON.parse(localStorage.getItem('nf_settings')||'{}'); Object.assign(SET,s); }catch(e){} applySettings(); }
+function saveSettings(){ try{ localStorage.setItem('nf_settings',JSON.stringify(SET)); }catch(e){} }
+function applySettings(){
+  reducedMotion=SET.reduced; audioEnabled=SET.audio;
+  document.body.classList.toggle('hicontrast',SET.contrast);
+  document.body.classList.toggle('bigtext',SET.bigtext);
+  $('setReduced').classList.toggle('on',SET.reduced);
+  $('setContrast').classList.toggle('on',SET.contrast);
+  $('setBigtext').classList.toggle('on',SET.bigtext);
+  $('setAudio').classList.toggle('on',SET.audio);
+  $('setPrompts').classList.toggle('on',SET.prompts);
+  if(!audioEnabled && musicBus){ musicBus.gain.value=0; if(windGain) windGain.gain.value=0; }
+  else if(audioEnabled && musicBus){ musicBus.gain.value=0.95; }
+}
+function bindToggle(id,key){ $(id).addEventListener('click',()=>{ SET[key]=!SET[key]; applySettings(); saveSettings(); }); }
+bindToggle('setReduced','reduced'); bindToggle('setContrast','contrast'); bindToggle('setBigtext','bigtext'); bindToggle('setAudio','audio'); bindToggle('setPrompts','prompts');
+
+/* ---------- role select ---------- */
+function buildRoleCards(){
+  const grid=$('roleGrid'); grid.innerHTML='';
+  Object.entries(ROLES).forEach(([k,r])=>{
+    const c=document.createElement('div'); c.className='card'; c.tabIndex=0; c.setAttribute('role','button');
+    c.innerHTML=`<h3>${r.name}</h3><div class="tag">${r.tag}</div><div class="desc">${r.desc}</div><div class="pros">${r.pros}</div>`;
+    const pick=()=>{ roleKey=k; [...grid.children].forEach(x=>x.classList.remove('sel')); c.classList.add('sel'); $('roleNext').disabled=false; };
+    c.addEventListener('click',pick); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } });
+    grid.appendChild(c);
+  });
+}
+function buildDiffCards(){
+  const grid=$('diffGrid'); grid.innerHTML='';
+  Object.entries(DIFFS).forEach(([k,d])=>{
+    const c=document.createElement('div'); c.className='card'; c.tabIndex=0; c.setAttribute('role','button');
+    c.innerHTML=`<h3>${d.name}</h3><div class="tag">${d.tag}</div><div class="desc">${d.desc}</div>`;
+    const pick=()=>{ diffKey=k; [...grid.children].forEach(x=>x.classList.remove('sel')); c.classList.add('sel'); $('diffNext').disabled=false; $('customPanel').style.display = d.custom?'block':'none'; };
+    c.addEventListener('click',pick); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } });
+    grid.appendChild(c);
+  });
+}
+function buildChapterCards(){
+  const grid=$('chapterGrid'); grid.innerHTML='';
+  Object.entries(CHAPTERS).forEach(([k,ch])=>{
+    const c=document.createElement('div'); c.className='card'; c.tabIndex=0; c.setAttribute('role','button');
+    c.innerHTML=`<h3>${ch.name}</h3><div class="tag">${ch.tag}</div><div class="desc">${ch.desc}</div>`;
+    const pick=()=>{ chapter=+k; roleKey='astronomer'; diffKey='standard'; buildRoleCards(); showScreen('roleSelect'); };
+    c.addEventListener('click',pick); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); pick(); } });
+    grid.appendChild(c);
+  });
+}
+
+// custom sliders
+const drainNames={1:'Low',2:'Medium',3:'High'};
+$('cRuntime').addEventListener('input',e=>$('cRuntimeV').textContent=e.target.value+' min');
+$('cDrain').addEventListener('input',e=>$('cDrainV').textContent=drainNames[e.target.value]);
+$('cEvidence').addEventListener('input',e=>$('cEvidenceV').textContent=e.target.value);
+$('cTrust').addEventListener('click',()=>$('cTrust').classList.toggle('on'));
+
+/* ---------- menu wiring ---------- */
+$('btnNew').addEventListener('click',()=>{ chapter=1; buildRoleCards(); showScreen('roleSelect'); });
+$('btnChapter').addEventListener('click',()=>{ buildChapterCards(); showScreen('chapterSelect'); });
+$('btnArchive').addEventListener('click',()=>{ renderArchive(); showScreen('archiveScreen'); });
+$('btnSettings').addEventListener('click',()=>showScreen('settings'));
+$('btnCredits').addEventListener('click',()=>showScreen('creditsScreen'));
+$('btnContinue').addEventListener('click',continueGame);
+$('settingsBack').addEventListener('click',()=>showScreen(returnScreen||'mainMenu'));
+$('howtoBack').addEventListener('click',()=>showScreen(returnScreen||'mainMenu'));
+let returnScreen='mainMenu';
+$('roleNext').addEventListener('click',()=>{ buildDiffCards(); showScreen('difficultySelect'); });
+$('diffNext').addEventListener('click',()=>{ prepareRun(); showScreen('missionCard'); });
+$('beginBtn').addEventListener('click',startExpedition);
+
+/* ---------- prepare run from selections ---------- */
+function prepareRun(){
+  const r=ROLES[roleKey], d=DIFFS[diffKey];
+  let runtime=d.runtime, drain=d.drain, fuel=d.fuel, prompts=d.prompts, trustEnabled=true, evidenceGoal=2;
+  if(d.custom){ runtime=+$('cRuntime').value; drain=+$('cDrain').value*0.5; fuel=3; trustEnabled=$('cTrust').classList.contains('on'); evidenceGoal=+$('cEvidence').value; prompts=true; }
+  // map runtime(min) -> cycleSeconds. The dark half is ~60% of the cycle; scale so runtime≈ time to dawn from start.
+  CFG.cycleSeconds = clamp(runtime*60 / (1-CFG.startFrac), 180, 900);
+  RUN.drain=drain; RUN.trustMul=r.trustMul; RUN.speedMul=r.speedMul; RUN.startFuel=Math.max(1,fuel+r.startFuel);
+  RUN.prompts=prompts && SET.prompts; RUN.trustEnabled=trustEnabled; RUN.evidenceGoal=evidenceGoal; RUN.richArchive=!!r.richArchive; RUN.drainMul=r.drainMul||1; RUN.evBonus=r.evBonus||0;
+  CFG.startFrac = CHAPTERS[chapter].startFrac;
+  $('missionRoleLine').textContent = r.name+' · '+d.name+' · '+CHAPTERS[chapter].name;
+  const mods=[]; mods.push('Runtime ≈ '+runtime+' min'); mods.push('Fuel '+RUN.startFuel); mods.push('Composure drain '+(drain<0.8?'low':drain>1.2?'high':'medium')); if(!trustEnabled) mods.push('Public Trust off');
+  $('missionMods').textContent='This run: '+mods.join(' · ')+'.';
+}
+
+/* ---------- start expedition ---------- */
+let sessionActive=false;
+function startExpedition(){
+  hideScreens();
+  // reset state
+  sanity=100; wood=RUN.startFuel; publicTrust=50; evidenceCount=RUN.evBonus||0; collectedFragments=[];
+  if(evidenceCount>0) collectedFragments.push({lab:'FIELD NOTES', txt:'Your own eclipse notes, carried from the observatory library.'});
+  archivePreserved=false; starWitnessed=false; broadcastChoice=null; carriedFlame=false; telescopeUsed=false; broadcastUsed=false;
+  visitedStations=[]; stats={torches:0,woodGathered:0}; dead=false; ended=false; paused=false;
+  madRoll=0; timeScale=1; lastF=0; hubOpen=false;
+  gameTime=CFG.startFrac*CFG.cycleSeconds;
+  // clear old evidence nodes / torches from a previous run
+  for(const ev of evidenceNodes){ if(!ev.taken) scene.remove(ev.grp); } evidenceNodes.length=0;
+  resetSpawn();
+  // stamp spawn chunks so ground exists
+  const ccx=Math.round(player.pos.x/CFG.chunkSize), ccz=Math.round(player.pos.z/CFG.chunkSize);
+  for(let dz=-2;dz<=2;dz++) for(let dx=-2;dx<=2;dx++){ const key=(ccx+dx)+','+(ccz+dz); if(!chunks.has(key)) chunks.set(key,buildChunk(ccx+dx,ccz+dz)); }
+  spawnEvidence();
+  $('hud').classList.add('on');
+  initAudio(); applySettings();
+  running=true; sessionActive=true; setContinue();
+  renderer.domElement.requestPointerLock();
+  message('The Long Day is ending. You have until Dovim falls.');
+}
+
+/* =========================================================================
+   OBSERVATORY HUB
+   ========================================================================= */
+const STATIONS=[
+  { key:'telescope', name:'Telescope', icon:'icons/observatory/png/telescope.png', desc:'Confirm the eclipse timing and gather data.' },
+  { key:'archive', name:'Archive Wall', icon:'icons/observatory/png/archive-wall.png', desc:'Preserve one recovered fragment for those who come after.' },
+  { key:'debate', name:'Debate Table', icon:'icons/observatory/png/debate-table.png', desc:'Face the crowd. Choose how to speak.' },
+  { key:'flame', name:'Flame Room', icon:'icons/observatory/png/flame-room.png', desc:'A strong safe zone. Restore composure — or carry a flame out.' },
+  { key:'broadcast', name:'Broadcast Tower', icon:'icons/observatory/png/broadcast-tower.png', desc:'Send one final public message.' },
+  { key:'window', name:'Window Slit', icon:'icons/observatory/png/window-slit.png', desc:'Look at the Stars. Brief, dangerous, unforgettable.' },
+];
+function openHub(){
+  if(hubOpen) return;
+  hubOpen=true; running=false; paused=false; document.exitPointerLock&&document.exitPointerLock();
+  hubEntryF=(gameTime/CFG.cycleSeconds)%1;
+  renderHub(); showScreen('observatoryHub');
+}
+function renderHub(){
+  $('hubStats').innerHTML=`Composure <b>${Math.ceil(sanity)}</b> · Evidence <b>${evidenceCount}</b>${RUN.trustEnabled?` · Trust <b>${Math.round(publicTrust)}</b>`:''} · Stations used <b>${visitedStations.length}</b>`;
+  const grid=$('stationGrid'); grid.innerHTML=''; $('stationDetail').style.display='none';
+  STATIONS.forEach(s=>{
+    const c=document.createElement('div'); c.className='card'+(visitedStations.includes(s.key)?' done':''); c.tabIndex=0; c.setAttribute('role','button');
+    c.innerHTML=`<img class="cico" src="${s.icon}" alt=""><h3>${s.name}</h3><div class="desc">${s.desc}</div>`;
+    const go=()=>openStation(s.key);
+    c.addEventListener('click',go); c.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); go(); } });
+    grid.appendChild(c);
+  });
+}
+function stationDetailHTML(html){ const d=$('stationDetail'); d.style.display='block'; d.innerHTML=html; d.scrollIntoView({block:'nearest'}); }
+function markVisited(k){ if(!visitedStations.includes(k)) visitedStations.push(k); }
+function openStation(key){
+  if(key==='telescope'){
+    if(telescopeUsed){ stationDetailHTML(`<h3 style="color:var(--red)">Telescope</h3><p>The alignment is confirmed. The eclipse timing is certain — Dovim will be swallowed within minutes.</p>`); return; }
+    stationDetailHTML(`<h3 style="color:var(--red)">Telescope</h3><p>Align the reticle with Dovim's darkening disc to confirm the eclipse.</p><div class="btnrow" style="justify-content:flex-start"><button class="pbtn" id="stAlign">Align the reticle</button></div>`);
+    $('stAlign').onclick=()=>{ telescopeUsed=true; evidenceCount=Math.min(5,evidenceCount+1); markVisited('telescope'); message('Alignment confirmed. Prediction is certain now.',true); renderHub(); stationDetailHTML(`<h3 style="color:var(--red)">Telescope</h3><p>Confirmed. Your prediction is now backed by direct observation. <b>+1 evidence.</b></p>`); };
+  }
+  else if(key==='archive'){
+    if(archivePreserved){ stationDetailHTML(`<h3 style="color:var(--red)">Archive Wall</h3><p>Your record is already sealed into the wall. It will outlast the darkness.</p>`); return; }
+    if(collectedFragments.length===0){ stationDetailHTML(`<h3 style="color:var(--red)">Archive Wall</h3><p>You have nothing yet to preserve. Recover evidence along the ridge and return.</p>`); markVisited('archive'); renderHub(); return; }
+    const list=collectedFragments.map((f,i)=>`<button class="choice" data-i="${i}">Preserve: ${f.lab||'Fragment'}<small>${f.txt}</small></button>`).join('');
+    stationDetailHTML(`<h3 style="color:var(--red)">Archive Wall</h3><p>Choose one record to seal into the wall. Civilisation depends on memory, not only survival.</p>${list}`);
+    $('stationDetail').querySelectorAll('.choice').forEach(b=>b.onclick=()=>{ archivePreserved=true; if(RUN.trustEnabled) publicTrust=clamp(publicTrust+4,0,100); markVisited('archive'); message('A record is sealed into the archive wall.',true); renderHub(); stationDetailHTML(`<h3 style="color:var(--red)">Archive Wall</h3><p>Sealed. Whatever happens to you, this will remain. <b>Archive preserved.</b></p>`); });
+  }
+  else if(key==='debate'){
+    openEventCard();
+  }
+  else if(key==='flame'){
+    stationDetailHTML(`<h3 style="color:var(--red)">Flame Room</h3><p>The brazier roars. You feel yourself steady. Do you stay in its warmth, or carry a flame out to those still on the ridge?</p>
+      <div class="btnrow" style="justify-content:flex-start">
+        <button class="pbtn" id="stStay">Stay by the flame</button>
+        <button class="pbtn ghost" id="stCarry">Carry a flame out</button>
+      </div>`);
+    $('stStay').onclick=()=>{ sanity=clamp(sanity+30,0,100); markVisited('flame'); message('You rest in the flame\'s warmth. Composure restored.',true); renderHub(); stationDetailHTML(`<h3 style="color:var(--red)">Flame Room</h3><p>You are steady again. <b>+30 composure.</b> But safety kept for yourself is safety not shared.</p>`); };
+    $('stCarry').onclick=()=>{ carriedFlame=true; sanity=clamp(sanity+10,0,100); if(RUN.trustEnabled) publicTrust=clamp(publicTrust+8,0,100); markVisited('flame'); message('You carry a flame toward the others.',true); renderHub(); stationDetailHTML(`<h3 style="color:var(--red)">Flame Room</h3><p>You take up a brand and turn back toward the ridge. Less safe, but you are not alone in the dark. <b>Public trust rises.</b></p>`); };
+  }
+  else if(key==='broadcast'){
+    if(broadcastUsed && diffKey==='hard'){ stationDetailHTML(`<h3 style="color:var(--red)">Broadcast Tower</h3><p>On this difficulty you had one attempt. The message is already sent.</p>`); return; }
+    const msgs=[
+      { k:'scientific', label:'Scientific warning', small:'“An eclipse is imminent. This is predicted, not feared. Prepare light.”' },
+      { k:'civic', label:'Cautious civic message', small:'“Citizens, remain calm and indoors until the suns return.”' },
+      { k:'alarm', label:'Urgent alarm', small:'“The darkness comes NOW. Light everything. Save who you can.”' },
+      { k:'silent', label:'Silent preservation', small:'Say nothing on the air. Keep the panic from spreading.' },
+    ];
+    const list=msgs.map(m=>`<button class="choice" data-k="${m.k}">${m.label}<small>${m.small}</small></button>`).join('');
+    stationDetailHTML(`<h3 style="color:var(--red)">Broadcast Tower</h3><p>One message will go out over Kalgash. Choose it well — messaging is a design choice with consequences.</p>${list}`);
+    $('stationDetail').querySelectorAll('.choice').forEach(b=>b.onclick=()=>{
+      const k=b.getAttribute('data-k'); broadcastChoice=k; broadcastUsed=true; markVisited('broadcast');
+      let dt=0, note='';
+      if(k==='scientific'){ dt = evidenceCount>=2 ? 12 : -4; note = evidenceCount>=2?'The evidence carries the claim.':'Without enough evidence, the warning sounds abstract.'; }
+      else if(k==='civic'){ dt = 5; note='Calm, but it asks people to trust without seeing why.'; }
+      else if(k==='alarm'){ dt = evidenceCount>=2 ? 2 : -10; note = evidenceCount>=2?'Urgency lands, barely, because you can back it.':'Urgency without proof reads as panic.'; }
+      else { dt = -6; note='Silence spares the panic — and spares the truth from being heard.'; }
+      dt=Math.round(dt*RUN.trustMul);
+      if(RUN.trustEnabled) publicTrust=clamp(publicTrust+dt,0,100);
+      message('Your message goes out over Kalgash.',false);
+      renderHub();
+      stationDetailHTML(`<h3 style="color:var(--red)">Broadcast Tower</h3><p>${note}${RUN.trustEnabled?` <b>Public trust ${dt>=0?'+':''}${dt}.</b>`:''}</p>`);
+    });
+  }
+  else if(key==='window'){
+    if(starWitnessed){ stationDetailHTML(`<h3 style="color:var(--red)">Window Slit</h3><p>You have already looked. The Stars are still behind your eyes.</p>`); return; }
+    stationDetailHTML(`<h3 style="color:var(--red)">Window Slit</h3><p>Through the slit you could look on the naked sky — thirty thousand suns. Knowledge, awe, terror, and danger at once. It will cost you composure. Do you look?</p>
+      <div class="btnrow" style="justify-content:flex-start">
+        <button class="pbtn" id="stLook">Look at the Stars</button>
+        <button class="pbtn ghost" id="stAway">Look away</button>
+      </div>`);
+    $('stLook').onclick=()=>{ starWitnessed=true; sanity=clamp(sanity-22,0,100); markVisited('window'); message('You looked. Something in you will never be the same.',false); renderHub(); stationDetailHTML(`<h3 style="color:var(--red)">Window Slit</h3><p>You saw them. The universe is larger and more terrible than any prediction. <b>−22 composure</b>, but you are a witness now.</p>`); };
+    $('stAway').onclick=()=>{ markVisited('window'); stationDetailHTML(`<h3 style="color:var(--red)">Window Slit</h3><p>You keep your eyes on the floor. Some knowledge is not worth the mind it costs.</p>`); renderHub(); };
+  }
+}
+$('hubLeave').addEventListener('click',()=>{ hubOpen=false; hideScreens(); running=true; renderer.domElement.requestPointerLock(); message('You step back onto the ridge.',true); });
+
+/* ---------- event card (Debate Table) ---------- */
+function openEventCard(){
+  $('ecBody').textContent='A crowd has gathered below the Observatory, torches raised, frightened and angry. They want to know what the astronomers have seen. What do you say?';
+  const choices=[
+    { label:'Speak calmly', small:'Trust +5 · Composure +3', trust:5, comp:3 },
+    { label:'Speak urgently', small:'Evidence ≥2 → Trust +10, else Trust −10', trust:(evidenceCount>=2?10:-10), comp:0 },
+    { label:'Show the data', small:'Requires evidence · Trust +8', trust:(evidenceCount>=1?8:-2), comp:0, needEv:true },
+    { label:'Say nothing', small:'Trust −8 · Composure +5', trust:-8, comp:5 },
+  ];
+  const box=$('ecChoices'); box.innerHTML='';
+  choices.forEach(ch=>{
+    const b=document.createElement('button'); b.className='choice'; b.innerHTML=`${ch.label}<small>${ch.small}</small>`;
+    b.onclick=()=>{
+      let dt=Math.round(ch.trust*RUN.trustMul);
+      if(RUN.trustEnabled) publicTrust=clamp(publicTrust+dt,0,100);
+      sanity=clamp(sanity+ch.comp,0,100);
+      markVisited('debate');
+      showScreen('observatoryHub'); renderHub();
+      stationDetailHTML(`<h3 style="color:var(--red)">Debate Table</h3><p>You chose to <b>${ch.label.toLowerCase()}</b>. ${RUN.trustEnabled?`Public trust ${dt>=0?'+':''}${dt}. `:''}The crowd's mood shifts. Which choice treated evidence as enough — and which treated the audience as part of the problem?</p>`);
+    };
+    box.appendChild(b);
+  });
+  showScreen('eventCard');
+}
+
+/* =========================================================================
+   PAUSE
+   ========================================================================= */
+function openPause(){ if(!running||hubOpen) return; paused=true; running=false; document.exitPointerLock&&document.exitPointerLock(); returnScreen='pauseScreen'; showScreen('pauseScreen'); }
+function resumeFromPause(){ if(!sessionActive) return; hideScreens(); paused=false; running=true; renderer.domElement.requestPointerLock(); }
+function continueGame(){ if(!sessionActive||ended) return; hideScreens(); paused=false; hubOpen=false; $('hud').classList.add('on'); running=true; renderer.domElement.requestPointerLock(); }
+function setContinue(){ const b=$('btnContinue'); if(b) b.disabled=!(sessionActive&&!ended); }
+$('pResume').addEventListener('click',resumeFromPause);
+$('pHowto').addEventListener('click',()=>{ returnScreen='pauseScreen'; showScreen('howtoScreen'); });
+$('pSettings').addEventListener('click',()=>{ returnScreen='pauseScreen'; showScreen('settings'); });
+$('pQuit').addEventListener('click',()=>{ running=false; paused=false; hubOpen=false; $('hud').classList.remove('on'); setContinue(); showScreen('mainMenu'); });
+
+/* =========================================================================
+   ENDINGS
+   ========================================================================= */
+const ENDINGS={
+  collapse:{ title:'COLLAPSE', tag:'the light went out', flavor:'Composure failed in the dark. The record is not closed — but you are not the one who will finish it.' },
+  witness:{ title:'WITNESS', tag:'you saw the Stars', flavor:'You looked on the naked sky and lived to record it. Curiosity is dangerous, and it is also the only reason anything is ever known.' },
+  archivist:{ title:'ARCHIVIST', tag:'memory outlives the night', flavor:'You survived, and you preserved the record. When the next darkness comes — and it will — someone will be a little less unprepared because of you.' },
+  warning:{ title:'WARNING UNHEEDED', tag:'truth is not enough', flavor:'You had the evidence and you spoke it plainly, and still the people did not believe in time. Knowing a thing and persuading others to act on it are not the same act.' },
+  comfort:{ title:'FALSE COMFORT', tag:'a quieter catastrophe', flavor:'You kept the peace by keeping the truth. Fewer fires burned tonight. Whether that was mercy or cowardice is a question the morning will not answer for you.' },
+  lost:{ title:'ARCHIVE LOST', tag:'a lesson unlearned', flavor:'You lived through the darkness — and preserved nothing of what you learned. A society can survive catastrophe and still fail to remember it.' },
+  dawn:{ title:'DAWN SURVIVED', tag:'you kept the flame', flavor:'Onos breaks the horizon and the Stars dissolve like salt in water. You are among the few who watched the dark and did not burn. The cycle begins again.' },
+};
+function computeEnding(collapsed){
+  if(collapsed) return 'collapse';
+  const ev=evidenceCount, trust=publicTrust, arch=archivePreserved, wit=starWitnessed, bc=broadcastChoice;
+  if(wit && arch) return 'witness';
+  if(wit) return 'witness';
+  if(arch && ev>=Math.max(1,RUN.evidenceGoal)) return 'archivist';
+  if((bc==='scientific'||bc==='alarm') && ev>=1 && RUN.trustEnabled && trust<40) return 'warning';
+  if((bc==='silent'||bc==='civic') && !arch && ev>=1) return 'comfort';
+  if(!arch && ev>=1) return 'lost';
+  return 'dawn';
+}
+function reflectionPrompt(endKey){
+  const P={
+    collapse:'The game made darkness drain a “Composure” meter. What does that mechanic capture about fear in the story — and what does it flatten?',
+    witness:'You chose to look at the Stars at a cost. What is the game arguing about the relationship between knowledge and danger?',
+    archivist:'You preserved a record. Why does the story treat memory as something that can be lost even when people survive?',
+    warning:'You had evidence and were not believed. What did the game suggest about the difference between knowing something and persuading others to act on it?',
+    comfort:'You kept calm by withholding the truth. Is a less chaotic ending necessarily a better one? Who decides?',
+    lost:'You survived but preserved nothing. What does the game imply about how societies fail to learn from catastrophe?',
+    dawn:'You survived. What did the game teach you to fear, value, and protect — before you knew the whole story?',
+  };
+  return P[endKey]||P.dawn;
+}
+function buildLog(endKey){
+  const e=ENDINGS[endKey];
+  const lines=[];
+  lines.push('NIGHTFALL: THE OBSERVATORY PROBLEM — Expedition Record');
+  lines.push('----------------------------------------------------');
+  lines.push('Role:        '+ROLES[roleKey].name);
+  lines.push('Difficulty:  '+DIFFS[diffKey].name+' · '+CHAPTERS[chapter].name);
+  lines.push('Ending:      '+e.title);
+  lines.push('Survived:    '+(endKey==='collapse'?'no':'yes'));
+  lines.push('Evidence:    '+evidenceCount+' / 5   (preserved: '+(archivePreserved?'yes':'no')+')');
+  if(RUN.trustEnabled) lines.push('Public Trust: '+Math.round(publicTrust));
+  lines.push('Broadcast:   '+(broadcastChoice?({scientific:'Scientific warning',civic:'Cautious civic message',alarm:'Urgent alarm',silent:'Silent preservation'})[broadcastChoice]:'none'));
+  lines.push('Stars seen:  '+(starWitnessed?'yes':'no')+(carriedFlame?'   ·   carried a flame to others':''));
+  lines.push('Torches:     '+stats.torches+'   ·   Composure left: '+Math.ceil(sanity)+'%');
+  lines.push('');
+  lines.push('Reflection: '+reflectionPrompt(endKey));
+  return lines.join('\n');
+}
+let currentEnding=null, currentLog='';
+function finishExpedition(collapsed){
+  if(ended) return; ended=true; running=false; hubOpen=false; sessionActive=false; setContinue(); document.exitPointerLock&&document.exitPointerLock();
+  const key=computeEnding(collapsed); currentEnding=key; const e=ENDINGS[key];
+  currentLog=buildLog(key);
+  $('endTag').textContent=e.tag; $('endTitle').textContent=e.title; $('endFlavor').textContent=e.flavor; $('logBox').textContent=currentLog;
+  showScreen('endingScreen');
+}
+$('endCopy').addEventListener('click',()=>{ navigator.clipboard&&navigator.clipboard.writeText(currentLog); $('endCopy').textContent='Copied!'; setTimeout(()=>$('endCopy').textContent='Copy Reflection Log',1600); });
+$('endAgain').addEventListener('click',()=>{ sessionActive=false; setContinue(); $('hud').classList.remove('on'); showScreen('mainMenu'); });
+$('endArchiveSave').addEventListener('click',()=>{ saveToArchive(); $('endArchiveSave').textContent='Saved ✓'; setTimeout(()=>$('endArchiveSave').textContent='Save to Archive',1600); });
+
+/* collapse (composure 0) — recoverable once, like the original */
+function collapse(){ if(dead||ended) return; dead=true; running=false; document.exitPointerLock&&document.exitPointerLock(); showScreen('collapseScreen'); }
+$('collapseWake').addEventListener('click',()=>{ hideScreens(); dead=false; sanity=55; player.pos.set(OBS.x,OBS.y+CFG.eyeHeight,OBS.z+14); player.vel.set(0,0,0); player.yaw=Math.PI; running=true; renderer.domElement.requestPointerLock(); message('You wake at the Observatory, the flame close.',true); });
+$('collapseEnd').addEventListener('click',()=>{ dead=false; finishExpedition(true); });
+
+/* ---------- archive persistence ---------- */
+function saveToArchive(){
+  try{ const arr=JSON.parse(localStorage.getItem('nf_archive')||'[]');
+    arr.unshift({ ending:ENDINGS[currentEnding].title, role:ROLES[roleKey].name, diff:DIFFS[diffKey].name, log:currentLog, date:new Date().toLocaleString() });
+    localStorage.setItem('nf_archive',JSON.stringify(arr.slice(0,30)));
+  }catch(e){}
+}
+function renderArchive(){
+  let arr=[]; try{ arr=JSON.parse(localStorage.getItem('nf_archive')||'[]'); }catch(e){}
+  const box=$('archiveList');
+  if(!arr.length){ box.innerHTML='<p style="font-family:var(--serif);color:#4a3316">No records preserved yet. Complete an expedition and choose “Save to Archive.”</p>'; return; }
+  box.innerHTML=arr.map(a=>`<div style="border-bottom:1px dashed rgba(26,18,10,.3); padding:10px 2px;">
+    <div style="font-family:var(--pulp); color:var(--red); font-size:18px; letter-spacing:1px;">${a.ending}</div>
+    <div style="font-family:var(--mono); font-size:11px; color:var(--orange);">${a.role} · ${a.diff} · ${a.date}</div>
+    <pre style="font-family:var(--mono); font-size:11px; color:#33230f; white-space:pre-wrap; margin-top:6px;">${a.log}</pre></div>`).join('');
+}
+$('archiveClear').addEventListener('click',()=>{ localStorage.removeItem('nf_archive'); renderArchive(); });
+
+/* =========================================================================
+   MAIN LOOP
+   ========================================================================= */
+const clock=new THREE.Clock();
+let perfT=0;
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.05); perfT+=dt;
+
+  if(running&&!dead&&!hubOpen){ gameTime+=dt*timeScale; updatePlayer(dt); }
+  const f=(gameTime/CFG.cycleSeconds)%1;
+
+  if(running){
+    for(const ev of EVENTS){ if(lastF<ev.f&&f>=ev.f&&f-lastF<0.5) message(ev.t); }
+    // reached dawn after passing through totality -> ending
+    if(f>ECLIPSE.totB && lastF<=ECLIPSE.totB) { /* passed totality */ }
+    if(lastF>0.90&&f<0.10&&!ended){ finishExpedition(false); }
+    lastF=f;
+  }
+
+  // fragment toast timeout
+  if(fragTimer>0){ fragTimer-=dt; if(fragTimer<=0) $('fragToast').classList.remove('show'); }
+
+  updateChunks(player.pos.x,player.pos.z);
+  const atm=updateAtmosphere(f,player.pos,perfT);
+  updateFires(perfT,player.pos);
+  // spin evidence crystals
+  for(const ev of evidenceNodes){ if(!ev.taken){ ev.mesh.rotation.y+=dt*1.2; ev.glow.material.opacity=0.6+0.3*Math.sin(perfT*3+ev.x); } }
+
+  if(running&&!dead&&!hubOpen){
+    const L=lightAt(player.pos,f);
+    if(L<0.35){ const exposure=(0.35-L)/0.35; sanity-=dt*exposure*(1.3+starVis*3.4)*RUN.drain*(RUN.drainMul||1); }
+    else if(L>0.55){ sanity+=dt*(nearestFire()? 4.5 : 2.0); }
+    sanity=clamp(sanity,0,100);
+    const dread=clamp((100-sanity)/100,0,1);
+    if(!reducedMotion){ madRoll=Math.sin(perfT*1.7)*0.035*dread*dread+Math.sin(perfT*5.3)*0.012*dread; camera.fov=lerp(camera.fov,72+dread*6*Math.sin(perfT*0.9),0.05); camera.updateProjectionMatrix(); }
+    else { madRoll=0; if(Math.abs(camera.fov-72)>0.01){ camera.fov=lerp(camera.fov,72,0.1); camera.updateProjectionMatrix(); } }
+    if(sanity<=0&&!dead) collapse();
+    updateHUD(f,L); updateObjective(f); updateAudio(dt,L);
+  }
+  renderer.render(scene,camera);
+}
+
+/* ---------- optional debug hook (append ?debug to the URL) ---------- */
+if(location.search.includes('debug')){
+  window.NF={ openHub, openEventCard, finishExpedition, collapse, startExpedition, prepareRun,
+    set:(k,v)=>{ if(k==='composure')sanity=v; if(k==='trust')publicTrust=v; if(k==='evidence')evidenceCount=v; if(k==='archive')archivePreserved=v; if(k==='witness')starWitnessed=v; if(k==='broadcast')broadcastChoice=v; },
+    state:()=>({sanity,wood,publicTrust,evidenceCount,visitedStations:[...visitedStations],broadcastChoice,archivePreserved,starWitnessed,running,hubOpen,ended}) };
+}
+
+/* ---------- boot ---------- */
+loadSettings();
+const ccx0=Math.round(player.pos.x/CFG.chunkSize), ccz0=Math.round(player.pos.z/CFG.chunkSize);
+chunks.set(ccx0+','+ccz0,buildChunk(ccx0,ccz0));
+camera.position.copy(player.pos);
+showScreen('mainMenu');
+animate();
+</script>
+</body>
+</html>

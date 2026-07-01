@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+
+    <defs>
+      <filter id="roughen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="paperNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="9" result="noise"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+      </filter>
+      <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95  0 0.5 0 0 0.25  0 0 0.15 0 0  0 0 0 0.85 0" result="glow"/>
+        <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <pattern id="halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#000" opacity="0.18"/>
+      </pattern>
+      <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7dfad"/>
+        <stop offset="0.48" stop-color="#e8c889"/>
+        <stop offset="1" stop-color="#d7aa63"/>
+      </linearGradient>
+      <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#735229"/>
+        <stop offset="0.5" stop-color="#272019"/>
+        <stop offset="1" stop-color="#c68431"/>
+      </linearGradient>
+    </defs>
+    
+
+    <style>
+      .title{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:900; letter-spacing:2px;}
+      .label{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:800; letter-spacing:1.2px;}
+      .body{font-family: 'Courier New', monospace; font-weight:700; letter-spacing:.2px;}
+      .small{font-family: 'Courier New', monospace; font-weight:700; font-size:22px;}
+      .fine{font-family: 'Courier New', monospace; font-weight:700; font-size:16px;}
+    </style>
+    
+
+
+    <g filter="url(#roughen)">
+      <rect x="56" y="36" width="400" height="400" rx="26" fill="#e8c889" stroke="url(#metalGrad)" stroke-width="16" filter="url(#paperNoise)"/>
+      <rect x="84" y="64" width="344" height="344" rx="14" fill="none" stroke="#7c2016" stroke-width="8" opacity=".8"/>
+      <g transform="translate(0,0)"><circle cx="256" cy="185" r="64" fill="#100b08"/><path d="M145 355 Q256 254 367 355 Z" fill="#100b08"/></g>
+      <text x="256" y="470" text-anchor="middle" class="label" font-size="34" fill="#e8c889">CREDITS</text>
+    </g>
+</svg>

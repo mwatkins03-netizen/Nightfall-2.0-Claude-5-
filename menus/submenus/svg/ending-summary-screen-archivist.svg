@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+
+    <defs>
+      <filter id="roughen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="paperNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="9" result="noise"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+      </filter>
+      <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95  0 0.5 0 0 0.25  0 0 0.15 0 0  0 0 0 0.85 0" result="glow"/>
+        <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <pattern id="halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#000" opacity="0.18"/>
+      </pattern>
+      <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7dfad"/>
+        <stop offset="0.48" stop-color="#e8c889"/>
+        <stop offset="1" stop-color="#d7aa63"/>
+      </linearGradient>
+      <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#735229"/>
+        <stop offset="0.5" stop-color="#272019"/>
+        <stop offset="1" stop-color="#c68431"/>
+      </linearGradient>
+    </defs>
+    
+
+    <style>
+      .title{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:900; letter-spacing:2px;}
+      .label{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:800; letter-spacing:1.2px;}
+      .body{font-family: 'Courier New', monospace; font-weight:700; letter-spacing:.2px;}
+      .small{font-family: 'Courier New', monospace; font-weight:700; font-size:22px;}
+      .fine{font-family: 'Courier New', monospace; font-weight:700; font-size:16px;}
+    </style>
+    
+
+
+    <g filter="url(#roughen)">
+      <rect x="32" y="32" width="1216" height="656" rx="18" fill="url(#paperGrad)" stroke="url(#metalGrad)" stroke-width="14" filter="url(#paperNoise)"/>
+      <rect x="64" y="78" width="1152" height="72" fill="#7c2016" opacity=".92"/>
+      <text x="640.0" y="130" text-anchor="middle" class="title" font-size="48" fill="#f7dfad">THE NIGHT HAS PASSED</text>
+    </g><rect x="115" y="210" width="530" height="72" fill="#100b08" opacity=".9"/><text x="150" y="257" class="label" font-size="30" fill="#e8c889">SURVIVED</text><text x="600" y="257" text-anchor="end" class="label" font-size="30" fill="#f7dfad">YES</text><rect x="115" y="298" width="530" height="72" fill="#100b08" opacity=".9"/><text x="150" y="345" class="label" font-size="30" fill="#e8c889">EVIDENCE PRESERVED</text><text x="600" y="345" text-anchor="end" class="label" font-size="30" fill="#f7dfad">3 / 5</text><rect x="115" y="386" width="530" height="72" fill="#100b08" opacity=".9"/><text x="150" y="433" class="label" font-size="30" fill="#e8c889">PUBLIC TRUST</text><text x="600" y="433" text-anchor="end" class="label" font-size="30" fill="#f7dfad">68</text><rect x="115" y="474" width="530" height="72" fill="#100b08" opacity=".9"/><text x="150" y="521" class="label" font-size="30" fill="#e8c889">ENDING</text><text x="600" y="521" text-anchor="end" class="label" font-size="30" fill="#f7dfad">ARCHIVIST</text><g transform="translate(725,210) scale(.75)"><path d="M165 170 L350 115 L372 155 L185 215 Z" fill="#100b08"/><circle cx="358" cy="135" r="29" fill="#c84f1d" stroke="#100b08" stroke-width="9"/><path d="M256 207 V330 M208 365 L256 270 L304 365" stroke="#100b08" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="640" y="605" text-anchor="middle" class="label" font-size="34" fill="#100b08">THE RECORD REMAINS. CIVILIZATION REMAINS.</text>
+</svg>

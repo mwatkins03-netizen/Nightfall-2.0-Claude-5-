@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+
+    <defs>
+      <filter id="roughen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="paperNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="9" result="noise"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+      </filter>
+      <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95  0 0.5 0 0 0.25  0 0 0.15 0 0  0 0 0 0.85 0" result="glow"/>
+        <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <pattern id="halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#000" opacity="0.18"/>
+      </pattern>
+      <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7dfad"/>
+        <stop offset="0.48" stop-color="#e8c889"/>
+        <stop offset="1" stop-color="#d7aa63"/>
+      </linearGradient>
+      <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#735229"/>
+        <stop offset="0.5" stop-color="#272019"/>
+        <stop offset="1" stop-color="#c68431"/>
+      </linearGradient>
+    </defs>
+    
+
+    <style>
+      .title{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:900; letter-spacing:2px;}
+      .label{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:800; letter-spacing:1.2px;}
+      .body{font-family: 'Courier New', monospace; font-weight:700; letter-spacing:.2px;}
+      .small{font-family: 'Courier New', monospace; font-weight:700; font-size:22px;}
+      .fine{font-family: 'Courier New', monospace; font-weight:700; font-size:16px;}
+    </style>
+    
+
+
+    <g filter="url(#roughen)">
+      <rect x="32" y="32" width="1216" height="656" rx="18" fill="url(#paperGrad)" stroke="url(#metalGrad)" stroke-width="14" filter="url(#paperNoise)"/>
+      <rect x="64" y="78" width="1152" height="72" fill="#7c2016" opacity=".92"/>
+      <text x="640.0" y="130" text-anchor="middle" class="title" font-size="48" fill="#f7dfad">SELECT DIFFICULTY</text>
+    </g>
+    <g>
+      <rect x="96" y="190" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,186) scale(.28)"><circle cx="256" cy="236" r="105" fill="none" stroke="#100b08" stroke-width="16"/><polygon points="256.0,124.0 265.2,213.8 335.2,156.8 278.2,226.8 368.0,236.0 278.2,245.2 335.2,315.2 265.2,258.2 256.0,348.0 246.8,258.2 176.8,315.2 233.8,245.2 144.0,236.0 233.8,226.8 176.8,156.8 246.8,213.8" fill="#c84f1d" stroke="#100b08" stroke-width="6" opacity="1"/></g>
+      <text x="220" y="228" class="label" font-size="34" fill="#100b08">STUDENT</text>
+      <text x="220" y="257" class="body" font-size="21" fill="#6e5639">Guided route, slower fear loss, clearer prompts.</text>
+    </g>
+    <g>
+      <rect x="96" y="294" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,290) scale(.28)"><circle cx="256" cy="236" r="108" fill="#100b08"/><circle cx="256" cy="236" r="130" fill="none" stroke="#c84f1d" stroke-width="18" filter="url(#glow)"/><polygon points="126.0,105.0 129.5,119.5 144.0,123.0 129.5,126.5 126.0,141.0 122.5,126.5 108.0,123.0 122.5,119.5" fill="#c84f1d" opacity="1"/><polygon points="386.0,107.0 389.5,121.5 404.0,125.0 389.5,128.5 386.0,143.0 382.5,128.5 368.0,125.0 382.5,121.5" fill="#c84f1d" opacity="1"/><polygon points="390.0,328.0 392.8,339.2 404.0,342.0 392.8,344.8 390.0,356.0 387.2,344.8 376.0,342.0 387.2,339.2" fill="#c84f1d" opacity="1"/></g>
+      <text x="220" y="332" class="label" font-size="34" fill="#100b08">STANDARD</text>
+      <text x="220" y="361" class="body" font-size="21" fill="#6e5639">A focused classroom challenge.</text>
+    </g>
+    <g>
+      <rect x="96" y="398" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,394) scale(.28)"><path d="M180 330 H332 L315 382 H197 Z" fill="#100b08"/><path d="M256 325 C190 255 220 205 252 163 C244 210 284 225 284 170 C344 230 317 285 256 325 Z" fill="#c84f1d" stroke="#100b08" stroke-width="10"/></g>
+      <text x="220" y="436" class="label" font-size="34" fill="#100b08">HARD</text>
+      <text x="220" y="465" class="body" font-size="21" fill="#6e5639">Fewer resources, faster darkness, less trust.</text>
+    </g>
+    <g>
+      <rect x="96" y="502" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,498) scale(.28)"><circle cx="256" cy="238" r="55" fill="none" stroke="#100b08" stroke-width="18"/><path d="M256 100v52M256 324v52M118 238h52M342 238h52M158 140l37 37M317 299l37 37M354 140l-37 37M195 299l-37 37" stroke="#100b08" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+      <text x="220" y="540" class="label" font-size="34" fill="#100b08">CUSTOM</text>
+      <text x="220" y="569" class="body" font-size="21" fill="#6e5639">Adjust time, resources, and reflection pauses.</text>
+    </g><rect x="530.0" y="622" width="220" height="48" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="640.0" y="655" text-anchor="middle" class="label" font-size="24" fill="#100b08">BACK</text>
+</svg>

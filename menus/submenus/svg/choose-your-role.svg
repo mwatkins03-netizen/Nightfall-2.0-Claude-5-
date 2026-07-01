@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+
+    <defs>
+      <filter id="roughen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="paperNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="9" result="noise"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+      </filter>
+      <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95  0 0.5 0 0 0.25  0 0 0.15 0 0  0 0 0 0.85 0" result="glow"/>
+        <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <pattern id="halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#000" opacity="0.18"/>
+      </pattern>
+      <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7dfad"/>
+        <stop offset="0.48" stop-color="#e8c889"/>
+        <stop offset="1" stop-color="#d7aa63"/>
+      </linearGradient>
+      <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#735229"/>
+        <stop offset="0.5" stop-color="#272019"/>
+        <stop offset="1" stop-color="#c68431"/>
+      </linearGradient>
+    </defs>
+    
+
+    <style>
+      .title{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:900; letter-spacing:2px;}
+      .label{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:800; letter-spacing:1.2px;}
+      .body{font-family: 'Courier New', monospace; font-weight:700; letter-spacing:.2px;}
+      .small{font-family: 'Courier New', monospace; font-weight:700; font-size:22px;}
+      .fine{font-family: 'Courier New', monospace; font-weight:700; font-size:16px;}
+    </style>
+    
+
+
+    <g filter="url(#roughen)">
+      <rect x="32" y="32" width="1216" height="656" rx="18" fill="url(#paperGrad)" stroke="url(#metalGrad)" stroke-width="14" filter="url(#paperNoise)"/>
+      <rect x="64" y="78" width="1152" height="72" fill="#7c2016" opacity=".92"/>
+      <text x="640.0" y="130" text-anchor="middle" class="title" font-size="48" fill="#f7dfad">CHOOSE YOUR ROLE</text>
+    </g>
+    <g>
+      <rect x="96" y="190" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,186) scale(.28)"><path d="M165 170 L350 115 L372 155 L185 215 Z" fill="#100b08"/><circle cx="358" cy="135" r="29" fill="#c84f1d" stroke="#100b08" stroke-width="9"/><path d="M256 207 V330 M208 365 L256 270 L304 365" stroke="#100b08" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+      <text x="220" y="228" class="label" font-size="34" fill="#100b08">ASTRONOMER</text>
+      <text x="220" y="257" class="body" font-size="21" fill="#6e5639">Read the sky and protect the data.</text>
+    </g>
+    <g>
+      <rect x="96" y="294" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,290) scale(.28)"><rect x="150" y="118" width="210" height="250" rx="12" fill="#100b08"/><rect x="178" y="146" width="154" height="194" fill="#c84f1d" opacity=".85"/><polygon points="255.0,189.0 260.7,231.1 294.6,205.4 268.9,239.3 311.0,245.0 268.9,250.7 294.6,284.6 260.7,258.9 255.0,301.0 249.3,258.9 215.4,284.6 241.1,250.7 199.0,245.0 241.1,239.3 215.4,205.4 249.3,231.1" fill="#e8c889" stroke="#100b08" stroke-width="5" opacity="1"/></g>
+      <text x="220" y="332" class="label" font-size="34" fill="#100b08">JOURNALIST</text>
+      <text x="220" y="361" class="body" font-size="21" fill="#6e5639">Gather testimony and decide what to publish.</text>
+    </g>
+    <g>
+      <rect x="96" y="398" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,394) scale(.28)"><circle cx="210" cy="205" r="44" fill="#100b08"/><circle cx="302" cy="205" r="44" fill="#100b08"/><path d="M125 340 Q210 270 294 340 Z" fill="#100b08"/><path d="M218 340 Q302 270 387 340 Z" fill="#100b08"/><path d="M180 258 C205 294 227 294 252 258 C277 294 299 294 324 258" stroke="#c84f1d" stroke-width="15" fill="none"/></g>
+      <text x="220" y="436" class="label" font-size="34" fill="#100b08">CITIZEN</text>
+      <text x="220" y="465" class="body" font-size="21" fill="#6e5639">Survive, help others, and keep composure.</text>
+    </g>
+    <g>
+      <rect x="96" y="502" width="1088" height="88" fill="none" stroke="#100b08" stroke-width="4" opacity=".8"/>
+      <g transform="translate(86,498) scale(.28)"><rect x="130" y="160" width="252" height="170" fill="none" stroke="#100b08" stroke-width="16"/><path d="M115 135 H397 V178 H115 Z" fill="#c84f1d" stroke="#100b08" stroke-width="12"/><path d="M215 225 H297" stroke="#100b08" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g>
+      <text x="220" y="540" class="label" font-size="34" fill="#100b08">ARCHIVIST</text>
+      <text x="220" y="569" class="body" font-size="21" fill="#6e5639">Preserve what matters before dawn.</text>
+    </g><rect x="530.0" y="622" width="220" height="48" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="640.0" y="655" text-anchor="middle" class="label" font-size="24" fill="#100b08">BACK</text>
+</svg>

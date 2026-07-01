@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+
+    <defs>
+      <filter id="roughen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="paperNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="9" result="noise"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+      </filter>
+      <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95  0 0.5 0 0 0.25  0 0 0.15 0 0  0 0 0 0.85 0" result="glow"/>
+        <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <pattern id="halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#000" opacity="0.18"/>
+      </pattern>
+      <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7dfad"/>
+        <stop offset="0.48" stop-color="#e8c889"/>
+        <stop offset="1" stop-color="#d7aa63"/>
+      </linearGradient>
+      <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#735229"/>
+        <stop offset="0.5" stop-color="#272019"/>
+        <stop offset="1" stop-color="#c68431"/>
+      </linearGradient>
+    </defs>
+    
+
+    <style>
+      .title{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:900; letter-spacing:2px;}
+      .label{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:800; letter-spacing:1.2px;}
+      .body{font-family: 'Courier New', monospace; font-weight:700; letter-spacing:.2px;}
+      .small{font-family: 'Courier New', monospace; font-weight:700; font-size:22px;}
+      .fine{font-family: 'Courier New', monospace; font-weight:700; font-size:16px;}
+    </style>
+    
+
+
+    <g filter="url(#roughen)">
+      <rect x="32" y="32" width="1216" height="656" rx="18" fill="url(#paperGrad)" stroke="url(#metalGrad)" stroke-width="14" filter="url(#paperNoise)"/>
+      <rect x="64" y="78" width="1152" height="72" fill="#7c2016" opacity=".92"/>
+      <text x="640.0" y="130" text-anchor="middle" class="title" font-size="48" fill="#f7dfad">INVENTORY</text>
+    </g><rect x="118" y="194" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(56,156) scale(.38)"><path d="M220 325 L292 325 L278 388 L234 388 Z" fill="#100b08"/><path d="M256 322 V220" stroke="#100b08" stroke-width="20"/><path d="M238 220 Q182 155 246 102 Q228 165 277 198 Q301 159 278 112 Q350 178 289 233 Z" fill="#c84f1d" stroke="#100b08" stroke-width="8"/></g><text x="181.0" y="354" text-anchor="middle" class="small" fill="#100b08">Torch</text><rect x="270" y="194" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(208,156) scale(.38)"><path d="M132 286 L360 150" stroke="#100b08" stroke-width="34" stroke-linecap="round"/><path d="M156 335 L380 195" stroke="#100b08" stroke-width="34" stroke-linecap="round"/><path d="M205 138 L362 335" stroke="#c84f1d" stroke-width="42" stroke-linecap="round"/><circle cx="205" cy="138" r="23" fill="#e8c889" stroke="#100b08" stroke-width="8"/></g><text x="333.0" y="354" text-anchor="middle" class="small" fill="#100b08">Wood</text><rect x="422" y="194" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(360,156) scale(.38)"><path d="M195 96 L330 142 L350 322 L230 385 L145 235 Z" fill="#c84f1d" stroke="#100b08" stroke-width="12"/><path d="M215 130 L320 170 M190 220 L330 258 M230 350 L260 145" stroke="#100b08" stroke-width="7" opacity=".75"/><polygon points="256.0,196.0 261.0,231.3 294.1,218.0 266.0,240.0 294.1,262.0 261.0,248.7 256.0,284.0 251.0,248.7 217.9,262.0 246.0,240.0 217.9,218.0 251.0,231.3" fill="#e8c889" stroke="#100b08" stroke-width="5" opacity="1"/></g><text x="485.0" y="354" text-anchor="middle" class="small" fill="#100b08">Evidence</text><rect x="574" y="194" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(512,156) scale(.38)"><rect x="150" y="118" width="210" height="250" rx="12" fill="#100b08"/><rect x="178" y="146" width="154" height="194" fill="#c84f1d" opacity=".85"/><polygon points="255.0,189.0 260.7,231.1 294.6,205.4 268.9,239.3 311.0,245.0 268.9,250.7 294.6,284.6 260.7,258.9 255.0,301.0 249.3,258.9 215.4,284.6 241.1,250.7 199.0,245.0 241.1,239.3 215.4,205.4 249.3,231.1" fill="#e8c889" stroke="#100b08" stroke-width="5" opacity="1"/></g><text x="637.0" y="354" text-anchor="middle" class="small" fill="#100b08">Journal</text><rect x="118" y="346" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(56,308) scale(.38)"><path d="M195 96 L330 142 L350 322 L230 385 L145 235 Z" fill="#c84f1d" stroke="#100b08" stroke-width="12"/><path d="M215 130 L320 170 M190 220 L330 258 M230 350 L260 145" stroke="#100b08" stroke-width="7" opacity=".75"/><polygon points="256.0,196.0 261.0,231.3 294.1,218.0 266.0,240.0 294.1,262.0 261.0,248.7 256.0,284.0 251.0,248.7 217.9,262.0 246.0,240.0 217.9,218.0 251.0,231.3" fill="#e8c889" stroke="#100b08" stroke-width="5" opacity="1"/></g><text x="181.0" y="506" text-anchor="middle" class="small" fill="#100b08">Resin</text><rect x="270" y="346" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(208,308) scale(.38)"><path d="M135 145 L215 115 L302 145 L382 115 V332 L302 362 L215 332 L135 362 Z" fill="none" stroke="#100b08" stroke-width="14"/><path d="M215 115 V332 M302 145 V362" stroke="#100b08" stroke-width="10"/><path d="M164 300 C220 210 278 310 350 190" stroke="#c84f1d" stroke-width="12" stroke-dasharray="22 16" fill="none"/></g><text x="333.0" y="506" text-anchor="middle" class="small" fill="#100b08">Map</text><rect x="422" y="346" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(360,308) scale(.38)"><path d="M180 330 H332 L315 382 H197 Z" fill="#100b08"/><path d="M256 325 C190 255 220 205 252 163 C244 210 284 225 284 170 C344 230 317 285 256 325 Z" fill="#c84f1d" stroke="#100b08" stroke-width="10"/></g><text x="485.0" y="506" text-anchor="middle" class="small" fill="#100b08">Light Fuel</text><rect x="574" y="346" width="126" height="126" fill="#e8c889" stroke="#100b08" stroke-width="5"/><g transform="translate(512,308) scale(.38)"><path d="M165 170 L350 115 L372 155 L185 215 Z" fill="#100b08"/><circle cx="358" cy="135" r="29" fill="#c84f1d" stroke="#100b08" stroke-width="9"/><path d="M256 207 V330 M208 365 L256 270 L304 365" stroke="#100b08" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><text x="637.0" y="506" text-anchor="middle" class="small" fill="#100b08">Signal Lens</text><rect x="760" y="198" width="410" height="302" fill="#100b08" opacity=".9"/><text x="790" y="250" class="label" font-size="38" fill="#e8c889">SELECTED ITEM</text><text x="790" y="300" class="body" font-size="26" fill="#f7dfad">Torch</text><text x="790" y="342" class="body" font-size="22" fill="#d7aa63">Provides light and comfort.</text><text x="790" y="382" class="body" font-size="22" fill="#d7aa63">Can be placed in the world.</text><rect x="530" y="630" width="220" height="48" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="640" y="663" text-anchor="middle" class="label" font-size="24" fill="#100b08">BACK</text>
+</svg>

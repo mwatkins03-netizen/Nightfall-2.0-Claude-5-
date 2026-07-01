@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="720" viewBox="0 0 960 720">
+
+    <defs>
+      <filter id="roughen" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.015" numOctaves="3" seed="7" result="noise"/>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <filter id="paperNoise" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="9" result="noise"/>
+        <feColorMatrix type="saturate" values="0"/>
+        <feBlend in="SourceGraphic" in2="noise" mode="multiply"/>
+      </filter>
+      <filter id="glow" x="-70%" y="-70%" width="240%" height="240%">
+        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0.95  0 0.5 0 0 0.25  0 0 0.15 0 0  0 0 0 0.85 0" result="glow"/>
+        <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+      <pattern id="halftone" width="9" height="9" patternUnits="userSpaceOnUse">
+        <circle cx="2" cy="2" r="1.1" fill="#000" opacity="0.18"/>
+      </pattern>
+      <linearGradient id="paperGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f7dfad"/>
+        <stop offset="0.48" stop-color="#e8c889"/>
+        <stop offset="1" stop-color="#d7aa63"/>
+      </linearGradient>
+      <linearGradient id="metalGrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#735229"/>
+        <stop offset="0.5" stop-color="#272019"/>
+        <stop offset="1" stop-color="#c68431"/>
+      </linearGradient>
+    </defs>
+    
+
+    <style>
+      .title{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:900; letter-spacing:2px;}
+      .label{font-family: Impact, Haettenschweiler, 'Arial Narrow Bold', sans-serif; font-weight:800; letter-spacing:1.2px;}
+      .body{font-family: 'Courier New', monospace; font-weight:700; letter-spacing:.2px;}
+      .small{font-family: 'Courier New', monospace; font-weight:700; font-size:22px;}
+      .fine{font-family: 'Courier New', monospace; font-weight:700; font-size:16px;}
+    </style>
+    
+
+
+    <g filter="url(#roughen)">
+      <rect x="36" y="36" width="888" height="648" rx="10" fill="url(#paperGrad)" stroke="url(#metalGrad)" stroke-width="12" filter="url(#paperNoise)"/>
+      <text x="94" y="128" class="title" font-size="54" fill="#7c2016">A WARNING UNHEEDED</text>
+      <path d="M88 152 H872" stroke="#100b08" stroke-width="5" opacity=".6"/>
+      <text x="94" y="220" class="body" font-size="28" fill="#100b08">You present the evidence to the council.</text>
+      <text x="94" y="262" class="body" font-size="28" fill="#100b08">Some listen. Others laugh.</text>
+      <text x="94" y="316" class="label" font-size="32" fill="#100b08">What will you do?</text>
+      <g transform="translate(560,250) scale(.55)"><circle cx="210" cy="205" r="44" fill="#100b08"/><circle cx="302" cy="205" r="44" fill="#100b08"/><path d="M125 340 Q210 270 294 340 Z" fill="#100b08"/><path d="M218 340 Q302 270 387 340 Z" fill="#100b08"/><path d="M180 258 C205 294 227 294 252 258 C277 294 299 294 324 258" stroke="#c84f1d" stroke-width="15" fill="none"/></g>
+    <rect x="76" y="536" width="178" height="92" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="165" y="578" text-anchor="middle" class="label" font-size="20" fill="#100b08">SPEAK CALMLY</text><text x="165" y="610" text-anchor="middle" class="body" font-size="18" fill="#7c2016">Trust / Evidence</text><rect x="282" y="536" width="178" height="92" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="371" y="578" text-anchor="middle" class="label" font-size="20" fill="#100b08">SPEAK URGENTLY</text><text x="371" y="610" text-anchor="middle" class="body" font-size="18" fill="#7c2016">Trust / Evidence</text><rect x="488" y="536" width="178" height="92" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="577" y="578" text-anchor="middle" class="label" font-size="20" fill="#100b08">SHOW THE DATA</text><text x="577" y="610" text-anchor="middle" class="body" font-size="18" fill="#7c2016">Trust / Evidence</text><rect x="694" y="536" width="178" height="92" fill="#e8c889" stroke="#100b08" stroke-width="4"/><text x="783" y="578" text-anchor="middle" class="label" font-size="20" fill="#100b08">SAY NOTHING</text><text x="783" y="610" text-anchor="middle" class="body" font-size="18" fill="#7c2016">Trust / Evidence</text></g>
+</svg>
